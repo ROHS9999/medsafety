@@ -1,0 +1,14 @@
+group,members,note,source
+Second-generation antihistamines (for allergy),cetirizine;levocetirizine;fexofenadine;loratadine;desloratadine,Same use. Strength and dose differ.,starter group - verify with a pharmacist
+Proton pump inhibitors (lower stomach acid),pantoprazole;omeprazole;esomeprazole;rabeprazole;lansoprazole,Same use. Strength and dose differ.,starter group - verify with a pharmacist
+Statins (lower cholesterol),atorvastatin;rosuvastatin;simvastatin;pravastatin,Strength between them is not the same.,starter group - verify with a pharmacist
+Angiotensin receptor blockers (blood pressure),telmisartan;losartan;valsartan;olmesartan;irbesartan;candesartan,Same use. Strength and dose differ.,starter group - verify with a pharmacist
+Calcium channel blockers of the amlodipine type (blood pressure),amlodipine;nifedipine;felodipine;cilnidipine,Same use. Strength and dose differ.,starter group - verify with a pharmacist
+Sulfonylureas (diabetes),glimepiride;gliclazide;glipizide,Can lower sugar too much. A doctor must choose the dose.,starter group - verify with a pharmacist
+DPP-4 inhibitors (diabetes),sitagliptin;vildagliptin;linagliptin;teneligliptin,Same use. Strength and dose differ.,starter group - verify with a pharmacist
+Penicillin antibiotics,amoxicillin;ampicillin;cloxacillin,A doctor chooses antibiotics.,starter group - verify with a pharmacist
+Cephalosporin antibiotics,cefixime;cefuroxime;cefpodoxime;cefadroxil;cephalexin,A doctor chooses antibiotics.,starter group - verify with a pharmacist
+Macrolide antibiotics,azithromycin;clarithromycin;erythromycin;roxithromycin,A doctor chooses antibiotics.,starter group - verify with a pharmacist
+Fluoroquinolone antibiotics,ciprofloxacin;levofloxacin;ofloxacin;moxifloxacin,A doctor chooses antibiotics.,starter group - verify with a pharmacist
+Tetracycline antibiotics,doxycycline;minocycline;tetracycline,A doctor chooses antibiotics.,starter group - verify with a pharmacist
+NSAID pain medicines,ibuprofen;diclofenac;naproxen;aceclofenac;etoricoxib,Same use. Most share the same warnings.,starter group - verify with a pharmacist

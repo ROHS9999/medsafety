@@ -144,6 +144,18 @@ class IllnessWarning(BaseModel):
     source: str
 
 
+class Question(BaseModel):
+    """A fact we are missing. The screen asks it and sends the answer to POST /questions/answer."""
+    key: str                        # kidney_egfr, pregnancy or condition_ongoing
+    condition_id: Optional[int] = None
+    text: str
+    why: str                        # why we ask, in simple words
+    answer_type: str                # 'number' or 'yes_no'
+    unit: Optional[str] = None
+    min_value: Optional[float] = None
+    max_value: Optional[float] = None
+
+
 class SafetyReport(BaseModel):
     checked: list[CheckedItem]
     not_checked: list[NotChecked]
@@ -157,6 +169,7 @@ class SafetyReport(BaseModel):
     conditions_counted: list[str]
     conditions_ignored: list[str]
     notes: list[str]
+    questions: list[Question] = []              # facts we are missing (filled in by the endpoint)
 
 
 # ---------------------------------------------------------------- reading the data
@@ -244,6 +257,19 @@ def active_entries(db: Session, user_id: int, today: date, knowledge: Knowledge)
     return entries
 
 
+def told_by_patient(db: Session, user_id: int, key: str, text: str, condition_id: Optional[int] = None) -> bool:
+    """Is the newest answer to this question the same as the value we hold now?
+    If the value was changed later (for example in the profile), it is no longer 'told by the patient'."""
+    row = (
+        db.query(models.PatientAnswer)
+        .filter(models.PatientAnswer.user_id == user_id, models.PatientAnswer.question_key == key,
+                models.PatientAnswer.condition_id == condition_id)
+        .order_by(models.PatientAnswer.id.desc())
+        .first()
+    )
+    return row is not None and row.answer_text == text
+
+
 def egfr_of(db: Session, user_id: int):
     """The newest kidney value: from a test result if there is one, else from the profile."""
     lab = (
@@ -257,18 +283,30 @@ def egfr_of(db: Session, user_id: int):
         return lab.value, f"test result of {lab.taken_on}"
     profile = db.query(models.Profile).filter(models.Profile.user_id == user_id).first()
     if profile is not None and profile.kidney_egfr is not None:
-        return profile.kidney_egfr, "profile"
+        told = told_by_patient(db, user_id, "kidney_egfr", str(float(profile.kidney_egfr)))
+        return profile.kidney_egfr, "told by the patient" if told else "profile"
     return None, None
 
 
 def load_person(db: Session, user_id: int):
     profile = db.query(models.Profile).filter(models.Profile.user_id == user_id).first()
     egfr, egfr_source = egfr_of(db, user_id)
+    pregnant_told = bool(
+        profile and profile.is_pregnant is not None
+        and told_by_patient(db, user_id, "pregnancy", "true" if profile.is_pregnant else "false"))
+    told_over = {
+        row.condition_id
+        for row in db.query(models.PatientAnswer).filter(
+            models.PatientAnswer.user_id == user_id, models.PatientAnswer.question_key == "condition_ongoing",
+            models.PatientAnswer.answer_text == "no")
+    }
     return SimpleNamespace(
         allergies=db.query(models.Allergy).filter(models.Allergy.user_id == user_id).order_by(models.Allergy.id).all(),
         conditions=db.query(models.Condition).filter(models.Condition.user_id == user_id).order_by(models.Condition.id).all(),
         egfr=egfr, egfr_source=egfr_source,
         pregnant=bool(profile and profile.is_pregnant),
+        pregnant_source="told by the patient" if pregnant_told else "from the profile",
+        told_conditions=told_over,
     )
 
 
@@ -339,8 +377,9 @@ def split_conditions(conditions: list):
     return counted, ignored
 
 
-def describe_condition(condition, counted: bool) -> str:
-    base = f"{condition.name} ({condition.acuity_type}, {condition.status})"
+def describe_condition(condition, counted: bool, told: bool = False) -> str:
+    told_text = ", told by the patient" if told else ""
+    base = f"{condition.name} ({condition.acuity_type}, {condition.status}{told_text})"
     if counted and condition.status != "ongoing":
         return base + " - counted, because long-term illnesses do not simply expire"
     return base if counted else base + " - not counted, it is over"
@@ -349,7 +388,8 @@ def describe_condition(condition, counted: bool) -> str:
 def check_illnesses(items, counted, person, knowledge):
     triggers = [(c.name, c.name) for c in counted]                      # (what to show, text to match)
     if person.pregnant:
-        triggers.append(("pregnancy (from the profile)", "pregnancy"))
+        source = getattr(person, "pregnant_source", "from the profile")
+        triggers.append((f"pregnancy ({source})", "pregnancy"))
 
     best, matched_texts = {}, set()
     for rule in knowledge.illness_rules:
@@ -382,8 +422,9 @@ def check_illnesses(items, counted, person, knowledge):
     return ordered, unmatched
 
 
-def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, today: date) -> SafetyReport:
-    known = known_names(db)
+def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, today: date,
+                     known: Optional[set] = None) -> SafetyReport:
+    known = known_names(db) if known is None else known
     notes = []
     if not known:
         notes.append("The interaction data has not been loaded yet. Run load_interactions.py.")
@@ -407,9 +448,16 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
                         "check was done for it. Allergy and illness checks still ran.")))
         else:
             checked.append(CheckedItem(medicine_id=medicine.id, name=medicine.name, salts=in_data))
-            for _, data_name, typed in parts:
-                if not data_name:
-                    unknown_parts.append(f"'{typed}' (in {medicine.name})")
+            missing = [typed for _, data_name, typed in parts if not data_name]
+            for typed in missing:
+                unknown_parts.append(f"'{typed}' (in {medicine.name})")
+            if missing:
+                # Only some ingredients were checked. Say so in not_checked too, and name them.
+                not_checked.append(NotChecked(
+                    medicine_id=medicine.id, name=medicine.name,
+                    reason=("Partly checked. Not in the interaction data, so not checked for medicine-with-medicine "
+                            f"interactions: {', '.join(missing)}. These ingredients were checked: {', '.join(in_data)}. "
+                            "Allergy and illness checks still ran for all ingredients.")))
 
     items = [(entry.medicine, [typed for _, _, typed in parts]) for entry, parts in usable]
 
@@ -474,6 +522,7 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
                                           f"{first.medicine.name} should have cleared the body (about {first.until}). "
                                           "Their schedules do not overlap, so this interaction should not apply as planned.")
                         separated.append(warning)
+    told_ids = getattr(person, "told_conditions", set())
     order = lambda w: (SEVERITY_RANK.get(w.severity, 3), w.medicine_a, w.medicine_b)
     overlapping.sort(key=order)
     separated.sort(key=order)
@@ -507,8 +556,8 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
         checked=checked, not_checked=not_checked, allergy_warnings=allergy_warnings,
         illness_warnings=illness_warnings, duplicates=duplicates, interactions=interactions,
         unrated=unrated, separated=separated, still_in_body=still_in_body,
-        conditions_counted=[describe_condition(c, True) for c in counted],
-        conditions_ignored=[describe_condition(c, False) for c in ignored],
+        conditions_counted=[describe_condition(c, True, c.id in told_ids) for c in counted],
+        conditions_ignored=[describe_condition(c, False, c.id in told_ids) for c in ignored],
         notes=notes)
 
 

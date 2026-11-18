@@ -1,7 +1,10 @@
 from google.genai import errors
 from pydantic import ValidationError
 
+
+import brands 
 import models
+from logsafe import describe_error 
 from checker import check_prescription
 from database import SessionLocal
 from reader import read_prescription
@@ -40,12 +43,15 @@ def save_reading(db, prescription, checked):
         models.Medicine.confirmed.is_(False),
     ).delete()
 
+    matcher = brands.matcher_for(db)
     for med in checked.medicines[:MAX_MEDICINES]:
+        name = clip(med.name, 200) or "(unreadable)"
         db.add(
             models.Medicine(
                 user_id=prescription.user_id,
                 prescription_id=prescription.id,
-                name=clip(med.name, 200) or "(unreadable)",
+                name=name,
+                salt_name=matcher.exact_salt(name),     # only a sure match is saved; the person checks it on screen
                 strength=clip(med.strength, 200),
                 dose=clip(med.dose, 200),
                 frequency=clip(med.frequency, 200),
@@ -77,7 +83,8 @@ def read_in_background(prescription_id: int):
             checked = check_prescription(read_with_ai(prescription.file_path))
             save_reading(db, prescription, checked)
         except Exception as error:
-            print(f"[reading] prescription {prescription_id} failed: {error!r}")
+            # print(f"[reading] prescription {prescription_id} failed: {error!r}")
+            print(f"[reading] prescription {prescription_id} failed: {describe_error(error)}")
             db.rollback()
             prescription = db.get(models.Prescription, prescription_id)
             prescription.reading_status = "failed"

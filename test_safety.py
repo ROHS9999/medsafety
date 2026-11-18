@@ -274,3 +274,51 @@ def test_the_loader_says_clearly_when_the_folder_is_wrong(tmp_path, env):
     with env.Session() as db:
         with pytest.raises(FileNotFoundError):
             load_folder(db, tmp_path)
+
+
+def test_a_combination_with_some_unknown_ingredients_is_reported_as_partly_checked(env):
+    h = login_as(env.client, "meera@example.com")
+    add_medicine(env.client, h, "Mixture", "DrugX + Madeupine + Fakeine")
+    result = report(env.client, h)
+    assert [(c["name"], c["salts"]) for c in result["checked"]] == [("Mixture", ["drugx"])]    # still checked for what we know
+    assert [n["name"] for n in result["not_checked"]] == ["Mixture"]
+    reason = result["not_checked"][0]["reason"]
+    assert "Partly checked" in reason and "madeupine" in reason and "fakeine" in reason
+    assert "drugx" in reason.split("These ingredients were checked:")[1]                      # the checked one is named, not blamed
+    assert "drugx" not in reason.split("These ingredients were checked:")[0]
+    assert any("could not be fully checked" in note for note in result["notes"])              # the count note counts it
+    assert any("'madeupine' (in Mixture)" in note for note in result["notes"])                # the old note is still there
+
+
+def test_a_fully_known_combination_is_not_listed_as_not_checked(env):
+    h = login_as(env.client, "meera@example.com")
+    add_medicine(env.client, h, "Full", "DrugX + DrugY")
+    result = report(env.client, h)
+    assert result["not_checked"] == []
+    assert result["checked"][0]["salts"] == ["drugx", "drugy"]
+
+
+def test_a_medicine_with_no_known_ingredient_is_listed_once(env):
+    h = login_as(env.client, "meera@example.com")
+    add_medicine(env.client, h, "Unknown mix", "Madeupine + Fakeine")
+    result = report(env.client, h)
+    assert result["checked"] == []
+    assert [n["name"] for n in result["not_checked"]] == ["Unknown mix"]
+    assert "Partly" not in result["not_checked"][0]["reason"]
+
+
+def test_the_checks_still_run_on_the_known_part_of_a_partly_checked_medicine(env):
+    h = login_as(env.client, "meera@example.com")
+    add_medicine(env.client, h, "Mixture", "DrugX + Madeupine")
+    add_medicine(env.client, h, "Other", "DrugY")
+    result = report(env.client, h)
+    assert [i["severity"] for i in result["interactions"]] == ["Major"]                      # drugx + drugy is still found
+    assert [n["name"] for n in result["not_checked"]] == ["Mixture"]
+
+
+def test_the_simple_words_report_also_lists_a_partly_checked_medicine(env):
+    h = login_as(env.client, "meera@example.com")
+    add_medicine(env.client, h, "Mixture", "DrugX + Madeupine")
+    body = env.client.get("/safety/explain", headers=h).json()
+    assert [f["title"] for f in body["findings"] if f["kind"] == "not checked"] == ["Not checked: Mixture"]
+    assert "could not be fully checked" in body["summary"]

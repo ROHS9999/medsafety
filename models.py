@@ -1,4 +1,5 @@
-from sqlalchemy import Boolean, Column, Date, Float, ForeignKey, Integer, String, UniqueConstraint
+# from sqlalchemy import Boolean, Column, Date, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from database import Base
 
 
@@ -126,3 +127,34 @@ class DrugInteraction(Base):
     drug_a = Column(String, nullable=False, index=True)
     drug_b = Column(String, nullable=False, index=True)
     level = Column(String, nullable=False)       # Major / Moderate / Minor / Unknown
+    
+class PatientAnswer(Base):
+    """An answer the patient typed to a follow-up question. Kept so we can always say 'told by the patient'."""
+    __tablename__ = "patient_answers"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    question_key = Column(String, nullable=False)          # kidney_egfr, pregnancy, condition_ongoing
+    condition_id = Column(Integer, nullable=True)          # only for condition_ongoing
+    answer_text = Column(String, nullable=False)           # the number, or true/false, or yes/no
+    source = Column(String, nullable=False, default="told by the patient")
+    answered_at = Column(DateTime, nullable=False)
+    
+class ReadingAttempt(Base):
+    """One prescription reading we started. Counted per day to protect the free Gemini quota."""
+    __tablename__ = "reading_attempts"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    prescription_id = Column(Integer, nullable=False)
+    started_at = Column(DateTime, index=True, nullable=False)       # UTC
+    
+    
+class Consent(Base):
+    """A person agreed to the AI consent text (a version of it)."""
+    __tablename__ = "consents"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    version = Column(String, nullable=False)
+    accepted_at = Column(DateTime, nullable=False)       # UTC

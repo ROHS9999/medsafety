@@ -1,12 +1,32 @@
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
+from dotenv import load_dotenv
 
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
+load_dotenv()
+
+MIN_KEY_LENGTH = 32
 ALGORITHM = "HS256"
 TOKEN_MINUTES = 60
+
+
+def load_secret_key() -> str:
+    """A long SECRET_KEY from .env. If it is missing or short: a random one for this run (development),
+    or refuse to start (when APP_ENV=production), because a guessable key lets anyone forge a login token."""
+    key = os.getenv("SECRET_KEY", "")
+    if len(key) >= MIN_KEY_LENGTH:
+        return key
+    if os.getenv("APP_ENV", "development").strip().lower() == "production":
+        raise RuntimeError("SECRET_KEY is missing or shorter than 32 characters. Set a long random SECRET_KEY.")
+    print("[security] SECRET_KEY is missing or shorter than 32 characters. Using a random key for this run, "
+          "so everyone must log in again after a restart. Put a long SECRET_KEY in .env.")
+    return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = load_secret_key()
 
 
 def hash_password(password: str) -> str:

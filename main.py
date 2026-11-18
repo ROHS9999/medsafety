@@ -11,10 +11,13 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
+    Request,
     UploadFile,
 )
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -22,7 +25,29 @@ from sqlalchemy.orm import Session
 import models
 import reading_job
 # from safety import SafetyReport, SaltIn, current_confirmed, run_safety_check
-from safety import SafetyReport, SaltIn, check_for_user
+from alternatives import AlternativeItem, alternatives_for_user
+from brands import BrandLookup, matcher_for
+from history import SearchHit, Summary, TimelineEvent, build_summary, build_timeline, search_records
+import logsafe
+from privacy import (
+    ConsentIn,
+    ConsentStatus,
+    DeleteIn,
+    DeleteResult,
+    consent_status,
+    delete_everything,
+    give_consent,
+    has_consent,
+    require_consent,
+    withdraw_consent,
+)
+from rate_limit import login_failures, login_key, refuse_if_blocked, client_ip, signups
+from reading_limit import LimitReached, ReadingUsage, reserve_read, usage_for
+# from reading_limit import LimitReached, ReadingUsage, reserve_read, usage_for
+from questions import AnswerError, AnswerIn, AnswerOut, AnswerSaved, list_answers, questions_for_user, save_answer
+from safety import Question, SafetyReport, SaltIn, check_for_user
+# from safety import SafetyReport, SaltIn, check_for_user
+from explainer import ExplainedReport, explain_for_user
 from durations import suggest_days
 from database import Base, engine, get_db
 from deps import current_user
@@ -52,6 +77,22 @@ from security import create_token, hash_password, verify_password
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+logsafe.install()      # keeps search words out of the server log
+
+# Lets the teammates' React screens (a different address) call this API from the browser.
+# Add more addresses in .env: CORS_ORIGINS=http://localhost:3000,http://192.168.1.5:3000
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,      # we use a token in a header, not cookies
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
@@ -60,7 +101,9 @@ def health():
 
 
 @app.post("/signup", response_model=UserOut, status_code=201)
-def signup(body: SignupIn, db: Session = Depends(get_db)):
+def signup(body: SignupIn, request: Request, db: Session = Depends(get_db)):
+    refuse_if_blocked(signups, client_ip(request))
+    signups.hit(client_ip(request))
     email = body.email.lower()
 
     if len(body.password.encode()) > 72:
@@ -77,8 +120,10 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
 
 
 @app.post("/login", response_model=TokenOut)
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     email = form.username.lower()
+    key = login_key(request, email)
+    refuse_if_blocked(login_failures, key)          # too many wrong passwords: wait
     user = db.query(models.User).filter(models.User.email == email).first()
 
     if (
@@ -86,8 +131,10 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         or len(form.password.encode()) > 72
         or not verify_password(form.password, user.hashed_password)
     ):
+        login_failures.hit(key)
         raise HTTPException(status_code=401, detail="Wrong email or password")
 
+    login_failures.reset(key)
     return TokenOut(access_token=create_token(user.id))
 
 
@@ -458,8 +505,11 @@ async def add_prescription(
         find_doctor(db, user, doctor_id)
 
     saved_path = None
+    
     if file is not None and file.filename:
+        require_consent(db, user.id)        # the photo goes to Google, so the person must have agreed
         extension = os.path.splitext(file.filename)[1].lower()
+        
         signature = FILE_SIGNATURES.get(extension)
         if signature is None:
             raise HTTPException(status_code=400, detail="Upload a JPG, PNG or PDF file")
@@ -488,7 +538,16 @@ async def add_prescription(
     db.commit()
     db.refresh(prescription)
     if saved_path:
-        reading_job.schedule_reading(background_tasks, prescription.id)
+        try:
+            reserve_read(db, user.id, prescription.id)
+        except LimitReached as limit:
+            # The file is kept. The screen shows the error and the person can add medicines by hand.
+            prescription.reading_status = "failed"
+            prescription.reading_error = limit.message
+            db.commit()
+            db.refresh(prescription)
+        else:
+            reading_job.schedule_reading(background_tasks, prescription.id)
     return prescription
 
 
@@ -573,6 +632,7 @@ def add_medicine(
     medicine = models.Medicine(
         user_id=user.id, prescription_id=prescription.id, confirmed=True, **data
     )
+    medicine.salt_name = matcher_for(db).exact_salt(medicine.name)    # brand table or a known salt name
     db.add(medicine)
     db.commit()
     db.refresh(medicine)
@@ -621,10 +681,20 @@ def update_medicine(
     medicine = find_medicine(db, user, medicine_id)
     prescription = find_prescription(db, user, medicine.prescription_id)
     data = fill_dates(body.model_dump(), prescription.prescription_date)
-
+    old_name = medicine.name
+    
     for key, value in data.items():
         setattr(medicine, key, value)
-
+        
+    matcher = matcher_for(db)
+    
+    if not medicine.salt_name:
+        medicine.salt_name = matcher.exact_salt(medicine.name)
+        
+    elif medicine.name != old_name and medicine.salt_name == matcher.exact_salt(old_name):
+        medicine.salt_name = matcher.exact_salt(medicine.name)
+        
+        
     if not medicine.confirmed:
         # The person has looked at it, so the warning flag is cleared.
         medicine.unclear = False
@@ -666,9 +736,18 @@ def read_again(
 ):
     prescription = find_prescription(db, user, prescription_id)
     if not prescription.file_path or not os.path.exists(prescription.file_path):
+        
         raise HTTPException(status_code=400, detail="This prescription has no file to read")
+    
+    require_consent(db, user.id)
+    
+    try:
+        reserve_read(db, user.id, prescription.id)
+    except LimitReached as limit:
+        raise HTTPException(status_code=429, detail=limit.message)
 
     prescription.reading_status = "reading"
+    
     prescription.reading_error = None
     db.commit()
     db.refresh(prescription)
@@ -777,5 +856,123 @@ def set_salt(
 
 @app.get("/safety/check", response_model=SafetyReport)
 def safety_check(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-    """Checks medicines, allergies, illnesses and timing."""
-    return check_for_user(db, user.id)
+    """Checks medicines, allergies, illnesses and timing. Also lists the facts we are missing (questions)."""
+    report = check_for_user(db, user.id)
+    report.questions = questions_for_user(db, user.id)
+    return report
+
+
+
+@app.get("/safety/explain", response_model=ExplainedReport)
+def safety_explain(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """The safety report in simple words. Also lists the facts we are missing (questions)."""
+    # explained = explain_for_user(db, user.id)
+    explained = explain_for_user(db, user.id, ai_allowed=has_consent(db, user.id))
+    explained.questions = questions_for_user(db, user.id)
+    return explained
+
+
+@app.get("/questions", response_model=list[Question])
+def open_questions(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """Facts we are missing, which the patient can answer."""
+    return questions_for_user(db, user.id)
+
+
+@app.post("/questions/answer", response_model=AnswerSaved)
+def answer_question(body: AnswerIn, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """Saves the patient's answer (marked 'told by the patient') and returns the questions still open."""
+    try:
+        saved = save_answer(db, user.id, body)
+    except AnswerError as problem:
+        raise HTTPException(status_code=problem.status, detail=problem.message)
+    return AnswerSaved(saved=saved, source="told by the patient", remaining=questions_for_user(db, user.id))
+
+
+@app.get("/answers", response_model=list[AnswerOut])
+def told_by_the_patient(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """Everything the patient told us through the questions, newest first."""
+    return list_answers(db, user.id)
+
+
+@app.get("/brands/lookup", response_model=BrandLookup)
+def brand_lookup(
+    name: str = Query(..., min_length=1, max_length=200),
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Which salt does this medicine name stand for? A 'close' match is only a suggestion."""
+    return BrandLookup(name=name, match=matcher_for(db).find(name))
+
+
+@app.get("/reading/usage", response_model=ReadingUsage)
+def reading_usage(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """How many prescription readings this person has used today, and how many are left."""
+    return usage_for(db, user.id)
+
+@app.get("/consent", response_model=ConsentStatus)
+def get_consent(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """The consent text for AI features, and whether this person has accepted it."""
+    return consent_status(db, user.id)
+
+
+@app.post("/consent", response_model=ConsentStatus)
+def accept_consent(body: ConsentIn, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    return give_consent(db, user.id, body)
+
+
+@app.delete("/consent", status_code=204)
+def withdraw_my_consent(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    withdraw_consent(db, user.id)
+
+
+@app.post("/me/delete", response_model=DeleteResult)
+def delete_my_data(
+    body: DeleteIn,
+    request: Request,
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Deletes the person and ALL their data and photos for good. The password is asked again."""
+    key = login_key(request, user.email)
+    refuse_if_blocked(login_failures, key)
+    if len(body.password.encode()) > 72 or not verify_password(body.password, user.hashed_password):
+        login_failures.hit(key)
+        raise HTTPException(status_code=401, detail="Wrong password")
+    login_failures.reset(key)
+    return DeleteResult(deleted=True, removed=delete_everything(db, user, UPLOAD_DIR))
+
+@app.get("/timeline", response_model=list[TimelineEvent])
+def timeline(
+    kind: Optional[Literal["prescription", "lab", "condition_started", "condition_resolved"]] = None,
+    from_date: Optional[date] = None,
+    to_date: Optional[date] = None,
+    limit: int = Query(100, ge=1, le=500),
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Prescriptions, test results and illnesses in one list, newest first."""
+    if from_date and to_date and from_date > to_date:
+        raise HTTPException(status_code=422, detail="from_date is after to_date")
+    return build_timeline(db, user.id, kind, from_date, to_date, limit)
+
+
+@app.get("/search", response_model=list[SearchHit])
+def search(
+    q: str = Query(..., min_length=2, max_length=100),
+    limit: int = Query(50, ge=1, le=200),
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Looks for the words in medicines, prescriptions, doctors, illnesses, allergies and test results."""
+    return search_records(db, user.id, q, limit)
+
+
+@app.get("/summary", response_model=Summary)
+def summary(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """A short written history of this person, made by the app (no AI)."""
+    return build_summary(db, user.id)
+
+@app.get("/safety/alternatives", response_model=list[AlternativeItem])
+def safety_alternatives(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """For each medicine with a warning: other medicines of the same group that pass every check. Ask a doctor first."""
+    return alternatives_for_user(db, user.id)
