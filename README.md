@@ -1,52 +1,51 @@
-# MedSafety Part 7 — Targeted UI Cleanup
+# MedSafety
 
-Extract this archive into the existing MedSafety project root, then run the following command there.
+MedSafety is a B.Tech capstone that helps people turn a prescription into a medicine list they can review, track, and bring to a conversation with their doctor or pharmacist.
 
-    python apply_part7.py
+Prescriptions can be hard to read, especially when someone is already taking medicines from another prescription. MedSafety brings those records together and shows which combinations or ingredients need a closer look.
 
-Restart the frontend and refresh the browser. The installer uses the Babel parser already installed with the React/Vite frontend. It saves App.jsx.before-part7.bak, changes the named components, and leaves unrelated component bodies, top-level definitions and navigation intact. Re-running it is safe.
+## What you can do
 
-## Changes and checks
+- **Review a prescription.** Upload a photo or PDF, compare the extracted medicine names and instructions with the original, and correct anything unclear before confirming. You can also add medicines by hand.
+- **Check medicines together.** See known drug interactions, repeated active ingredients, and matches against recorded allergies or selected health conditions. The report shows which medicines it could only partially check and why.
+- **Manage what you take.** View current medicines, set reminder times, and record doses. Keep related information such as lab results and emergency contacts in one place.
+- **Ask about saved records.** Use the built-in record lookup or opt in to Groq to help organize relevant facts from your records.
 
-- Today and Safety retain the application's single global footer disclaimer. Duplicate page-level footers and the old extra plan-disclaimer paragraph are removed when present. The shared Part 5 plan retains one copy of its backend scheduling notice.
-- Prescription review shows medicine name, strength, dose, frequency and duration as labelled fields. Missing details say Not specified. Original extracted wording is retained in an expandable section.
-- Medical panels, extraction hints, consent text, laboratory notes and Emergency Card content use larger, scoped type and line spacing.
-- Privacy, consent and upload-consent text are displayed as paragraphs using the original server-provided wording. The consent version and consent actions are unchanged.
-- Consent acceptance time is formatted as a readable local date/time with a timezone. Naive timestamps are interpreted as UTC, matching the backend's stored acceptance time.
-- The fabricated laboratory trend SVG is removed. Tiles show the actual same-test/same-unit result count. One result explicitly says that a trend needs multiple results. Deleting a lab result refreshes both the full list and latest-result tiles.
-- Empty Emergency Card sections say No allergies recorded, No ongoing conditions recorded, or an equivalent record-specific label. Missing pregnancy information says Not recorded. Explicit false and age zero are preserved. Missing kidney information refers to a missing result.
-- Emergency contacts display their name, relationship and phone on the card. Saving or deleting refreshes both the contact list and printable card. Save has a busy state.
+## How it works
 
-The backend, stored patient records, clinical decisions and AI services are unchanged. The actual histories remain available in All results.
+The frontend uses **React and Vite**. The **FastAPI** backend uses **SQLAlchemy**, with **SQLite** for local development and a **PostgreSQL** configuration for deployment.
 
-## Modified frontend code
+**Gemini** transcribes the prescription into a draft. The app checks extracted fields against the transcribed line, marks uncertainty, and lets the user confirm the result. Ingredient lookup uses local brand mappings and, where available, product evidence from RxNorm and selected Indian sources.
 
-- frontend/src/App.jsx — installed patches in Privacy, ConsentPrompt, Consent, Labs, MedicineRow and Emergency; legacy duplicate-disclaimer removal in Today/Safety where applicable.
-- frontend/src/UICleanup.jsx — shared presentation helpers.
-- frontend/src/UICleanup.css — scoped readability adjustments.
-- frontend/src/uiPresentation.mjs — consent date/text, emergency placeholder and lab-count helpers.
+Safety warnings come from **DDInter** and explicit rules in the backend. The engine checks confirmed medicines together and considers their dates, including an estimated period during which a recently stopped medicine may still matter. Optional Groq chat selects from facts the server has already retrieved. It has a separate consent step.
 
-If duplicate standalone-page footer calls exist in frontend/src/Today.jsx or Safety.jsx, the installer removes those calls and backs up the affected file. The current Part 3/5 standalone versions already have one global footer.
+## Run locally
 
-## Validation
+From the project root in PowerShell, start the API:
 
-    node tests/uiPresentation.test.mjs
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload
+```
 
-Pure checks passed for consent wording preservation, UTC/local timestamp handling, missing/false/zero emergency values and real laboratory counts.
+In a second terminal, start the frontend:
 
-Full-App rendered tests passed for Privacy, laboratory history with one and multiple results, latest-tile refresh after deletion, Emergency Card placeholders, saving/deleting emergency contacts with printable-card refresh, structured medicine extraction, Today/Safety single footers and illness/allergy/doctor modal navigation.
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
 
-A declaration comparison verified that unrelated App.jsx function bodies and existing top-level declarations remain intact.
+Open the URL Vite prints. The API documentation is available at [localhost:8000/docs](http://localhost:8000/docs).
 
-The production build passed using npm run build. Vite transformed 1605 modules and completed in 3.34 seconds with zero compilation errors. npm emitted an environment http-proxy configuration warning.
+For a fresh local database, load the interaction reference data from the project root with `python load_interactions.py "Dataset/clean/DDIndex"`. See [env.example](env.example) for backend settings. Live prescription reading uses `GEMINI_API_KEY` and `GEMINI_MODEL`. Manual entry and the rule based checks can be used without an AI key.
 
-Live-browser visual verification is pending.
+## Demo and evaluation
 
-## Check in your browser
+The project includes a [synthetic prescription](demo_assets/synthetic_prescription.png), backend and frontend tests, and a [50-case safety scorecard](scorecard/safety_score.md). The recorded run matched 46 of 50 expected outcomes. The cases were written for the project and have not been independently reviewed.
 
-1. Open Today & Reminders and Safety Check. Verify one footer disclaimer on each page.
-2. Open a prescription review. Check the labelled fields and expandable original extracted text.
-3. Open Privacy & Data. Check the paragraphs, readable consent timestamp and unchanged consent/account actions.
-4. Open Test results with one record. Check that the fabricated graph is gone.
-5. Open Emergency Card with missing details. Check the record-specific placeholders.
-6. Add a dummy emergency contact. Confirm it appears immediately in both the contact list and printable card. Delete it and verify both refresh.
+The checks depend on the medicines, ingredients, and health details available. An empty warning list cannot establish that a combination is safe. MedSafety is a student project for exploring medication decision support. Use fictional records in a public demo.
+
+See the [deployment guide](DEPLOY.md) for the hosted demo setup.
