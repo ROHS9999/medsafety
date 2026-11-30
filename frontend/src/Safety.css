@@ -1,0 +1,36 @@
+.safety-page { font-size: 16px; line-height: 1.65; }
+.safety-page h3 { font-size: 21px; line-height: 1.35; margin: 0 0 12px; }
+.safety-page h4 { font-size: 17px; margin: 16px 0 8px; }
+.safety-page p { margin: 8px 0 16px; }
+.safety-overview { padding: 28px; border: 1px solid var(--border, #d7cbb4); border-radius: 14px; background: var(--surface, #fffdf7); margin-bottom: 24px; }
+.safety-overview h3 { font-size: clamp(24px, 3vw, 32px); margin: 8px 0 12px; }
+.safety-overview-urgent { border-left: 5px solid #9e3932; }
+.safety-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.safety-counts > div { border-top: 1px solid var(--border, #d7cbb4); padding-top: 14px; }
+.safety-counts dt { font-size: 15px; }
+.safety-counts dd { margin: 4px 0 0; font-size: 30px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.safety-limit { font-size: 15px; color: var(--muted, #716c64); }
+.safety-serious { margin: 24px 0; }
+.safety-warning { padding: 20px; border: 1px solid var(--border, #d7cbb4); border-radius: 12px; margin: 16px 0; overflow-wrap: anywhere; }
+.safety-urgent { border: 2px solid #9e3932; border-left-width: 6px; }
+.safety-warning-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 20px; }
+.safety-warning-heading strong { font-size: 18px; }
+.safety-warning-heading > span { font-size: 15px; font-weight: 700; }
+.safety-page summary { cursor: pointer; font-size: 16px; font-weight: 600; padding: 12px 0; overflow-wrap: anywhere; }
+.safety-page summary:focus-visible { outline: 2px solid var(--primary, #1d5c58); outline-offset: 4px; }
+.safety-expand { border-top: 1px solid var(--border, #d7cbb4); padding: 6px 0; margin-top: 14px; }
+.safety-expand[open] { padding-bottom: 16px; }
+.safety-page pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; max-height: 520px; overflow: auto; }
+.safety-facts { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr); gap: 12px; font-size: 15px; }
+.safety-facts dt { text-transform: capitalize; font-weight: 600; }
+.safety-facts dd { margin: 0; overflow-wrap: anywhere; }
+.safety-error, .safety-followup { padding: 16px; border-left: 3px solid var(--primary, #1d5c58); margin: 16px 0; }
+.safety-page .tab-row button { font-size: 16px; min-height: 44px; }
+.safety-page .card { padding: 24px; }
+@media (max-width: 600px) {
+  .safety-overview, .safety-page .card { padding: 18px; }
+  .safety-counts { grid-template-columns: 1fr; gap: 10px; }
+  .safety-counts > div { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+  .safety-counts dd { font-size: 25px; }
+  .safety-facts { grid-template-columns: 1fr; gap: 4px; }
+}

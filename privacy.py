@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import models
+from auth_identity import AccountIdentity
+from smart_models import ScheduleAcknowledgement
 
 CONSENT_VERSION = "2026-11-v1"      # change it when the text changes, so everyone is asked again
 CONSENT_TEXT = (
@@ -96,6 +98,7 @@ class DeleteResult(BaseModel):
 
 # Children first, so a database that checks links (PostgreSQL) does not complain.
 DELETE_ORDER = [
+    ("account_identities", AccountIdentity),
     ("medicines", models.Medicine),
     ("prescriptions", models.Prescription),
     ("doctors", models.Doctor),
@@ -106,6 +109,12 @@ DELETE_ORDER = [
     ("patient_answers", models.PatientAnswer),
     ("reading_attempts", models.ReadingAttempt),
     ("consents", models.Consent),
+    ("emergency_contacts", models.EmergencyContact),
+    ("vaccinations", models.Vaccination),
+    ("stored_files", models.StoredFile),
+    ("dose_logs", models.DoseLog),
+    ("medicine_times", models.MedicineTime),
+    ("dose_tracking", models.DoseTracking),
 ]
 
 
@@ -114,7 +123,7 @@ def delete_everything(db: Session, user: models.User, upload_dir: str) -> dict:
     user_id = user.id
     files = [p.file_path for p in db.query(models.Prescription).filter(models.Prescription.user_id == user_id)
              if p.file_path]
-    removed = {}
+    removed = {"schedule_acknowledgements": db.query(ScheduleAcknowledgement).filter_by(user_id=user_id).delete(synchronize_session=False)}
     for label, model in DELETE_ORDER:
         removed[label] = db.query(model).filter(model.user_id == user_id).delete(synchronize_session=False)
     db.query(models.User).filter(models.User.id == user_id).delete(synchronize_session=False)

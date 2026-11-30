@@ -38,6 +38,11 @@ Rules:
 - Copy the date digit by digit, with every slash and the full year. Never shorten it.
   If it could be read two ways, copy it as written and do not choose.
 - Ignore the patient's name, age, vitals and complaints. Do not return them.
+- Copy dosage_form, active_ingredients, route, start_date, end_date and instructions ONLY when explicitly written on THAT medicine line. Use null otherwise.
+- Keep PO in route and the numeric quantity in dose: "1 PO OD" means dose "1", route "PO", frequency "OD". Do not add tablet unless written.
+- Never use the page header date as a medicine start_date. Never copy dates or duration between medicine lines.
+- Use uncertain_fields to name fields whose handwriting is unclear (name, strength, dose, frequency, duration, dosage_form, active_ingredients, route, start_date, end_date, instructions). Keep unclear true and null for unreadable fields.
+- Do not convert months into a guessed number of days. Do not invent clock times for OD/BD/TDS/QID.
 - If there are no medicines, return an empty list."""
 
 
@@ -51,9 +56,17 @@ class ReadMedicine(BaseModel):
     frequency: Optional[str]
     duration: Optional[str]
     unclear: bool
+    dosage_form: Optional[str] = None
+    active_ingredients: Optional[str] = None
+    route: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    instructions: Optional[str] = None
+    uncertain_fields: list[str] = []
 
 
 class PrescriptionRead(BaseModel):
+    extraction_version: Optional[str] = None
     prescription_date: Optional[str]
     doctor_name: Optional[str]
     medicine_lines_on_page: Optional[int]
@@ -103,7 +116,9 @@ def read_prescription(image_path, client=None) -> PrescriptionRead:
     response = ask_gemini(client, data, mime_type)
     if not response.text:
         raise RuntimeError("Gemini sent back nothing. Try again, or try a clearer photo.")
-    return PrescriptionRead.model_validate_json(response.text)
+    result = PrescriptionRead.model_validate_json(response.text)
+    result.extraction_version = "smart-v1"
+    return result
 
 
 def show(result: PrescriptionRead) -> None:

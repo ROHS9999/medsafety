@@ -7,6 +7,8 @@ from database import engine
 NEW_COLUMNS = [
     ("prescriptions", "list_confirmed", "BOOLEAN NOT NULL DEFAULT 0"),
     ("prescriptions", "reading_note", "VARCHAR"),
+    ("medicines", "stopped_on", "DATE"),
+    ("medicines", "salt_source", "VARCHAR"),
 ]
 
 with engine.begin() as connection:

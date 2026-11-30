@@ -1,75 +1,36 @@
-// Small fetch wrapper: base address, bearer token, JSON/form bodies and error text.
-export const API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-const TOKEN_KEY = 'medsafety_token';
-
-// Token lives in sessionStorage only (cleared when the tab closes). Never logged.
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-export const setToken = (t) => sessionStorage.setItem(TOKEN_KEY, t);
-export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY);
-
-let onUnauthorized = () => {};
-export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+// One place for every network call: base URL, bearer token, error text, 401 handling.
+const BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+const KEY = 'ms-token'
+export const getToken = () => sessionStorage.getItem(KEY)
+export const setToken = (t) => (t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY))
+const emit = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }))
 
 export class ApiError extends Error {
-  constructor(status, message, detail) {
-    super(message);
-    this.status = status;
-    this.detail = detail;
-  }
+  constructor(status, message) { super(message); this.status = status }
 }
-
-const STATUS_TEXT = {
-  0: 'Cannot reach the backend. Check that it is running and that this address is allowed (FRONTEND_ORIGINS).',
-  401: 'You are not logged in, or your session has ended.',
-  404: 'Not found.',
-  413: 'The file is larger than 10 MB. Please choose a smaller file.',
-};
-
-// FastAPI errors: {"detail": "text"} or, for 422, {"detail": [{loc, msg}, ...]}
-function detailToText(detail, status) {
-  if (typeof detail === 'string' && detail) return detail;
-  if (Array.isArray(detail) && detail.length) {
-    return detail
-      .map((d) => {
-        const field = Array.isArray(d.loc) ? d.loc.filter((p) => !['body', 'query', 'form'].includes(p)).join('.') : '';
-        return field ? `${field}: ${d.msg}` : d.msg;
-      })
-      .join('; ');
-  }
-  return STATUS_TEXT[status] || `Request failed (${status}).`;
+function detailText(d, status) {
+  if (typeof d === 'string') return d
+  if (Array.isArray(d)) return d.map((e) => `${(e.loc || []).filter((x) => x !== 'body').join(' ')}: ${e.msg}`).join('; ')
+  const fallback = { 401: 'Please log in again.', 404: 'Not found.', 413: 'File is too large (max 10 MB).', 429: 'Too many tries. Please wait.' }
+  return fallback[status] || 'Something went wrong.'
 }
-
-export async function request(path, opts = {}, parse = 'json') {
-  const { method = 'GET', json, form, params, auth = true } = opts;
-  const url = new URL(API_BASE + path, window.location.origin);
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
-    });
-  }
-  const headers = {};
-  const init = { method, headers };
-  const token = getToken();
-  if (auth && token) headers.Authorization = `Bearer ${token}`;
-  if (json !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(json);
-  } else if (form) {
-    init.body = form; // FormData / URLSearchParams: the browser sets Content-Type itself
-  }
-
-  let res;
-  try {
-    res = await fetch(url, init);
-  } catch {
-    throw new ApiError(0, STATUS_TEXT[0]);
-  }
+export async function api(path, { method = 'GET', json, form, query, blob = false, auth = true } = {}) {
+  const url = new URL(BASE + path)
+  if (query) Object.entries(query).forEach(([k, v]) => v !== '' && v != null && url.searchParams.set(k, v))
+  const headers = {}
+  let body
+  if (auth && getToken()) headers.Authorization = `Bearer ${getToken()}`
+  if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json) }
+  if (form) body = form // URLSearchParams or FormData; the browser sets the type
+  let res
+  try { res = await fetch(url, { method, headers, body }) }
+  catch { emit('ms-net', 'down'); throw new ApiError(0, 'Cannot reach the server') }
+  emit('ms-net', 'up')
+  if (res.status === 204) return null
   if (!res.ok) {
-    let data = null;
-    try { data = await res.json(); } catch { /* no JSON body */ }
-    if (res.status === 401 && auth) onUnauthorized();
-    throw new ApiError(res.status, detailToText(data?.detail, res.status), data?.detail);
+    let d; try { d = (await res.json()).detail } catch { d = null }
+    if (res.status === 401 && auth) { setToken(null); emit('ms-401') }
+    throw new ApiError(res.status, detailText(d, res.status))
   }
-  if (res.status === 204) return null;
-  return parse === 'blob' ? res.blob() : res.json();
+  return blob ? res.blob() : res.json()
 }

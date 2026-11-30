@@ -3,6 +3,8 @@ from typing import Optional
 
 from pydantic import BaseModel
 
+from name_cleaner import split_name
+
 from reader import PrescriptionRead, ReadMedicine
 
 FIELDS = ("strength", "dose", "frequency", "duration")
@@ -18,9 +20,18 @@ class CheckedMedicine(BaseModel):
     duration: Optional[str]
     unclear: bool
     problems: list[str]
+    match_name: Optional[str] = None
+    dosage_form: Optional[str] = None
+    active_ingredients: Optional[str] = None
+    route: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    instructions: Optional[str] = None
+    uncertain_fields: list[str] = []
 
 
 class CheckedPrescription(BaseModel):
+    extraction_version: Optional[str] = None
     prescription_date: Optional[str]
     doctor_name: Optional[str]
     medicines: list[CheckedMedicine]
@@ -44,7 +55,6 @@ def is_written(value: str, written_text: str) -> bool:
     pattern = r"(?<![a-z0-9])" + r"\s*".join(characters) + r"(?![a-z0-9])"
     return re.search(pattern, fix_dashes(written_text), re.IGNORECASE) is not None
 
-
 def check_medicine(med: ReadMedicine) -> CheckedMedicine:
     problems = []
     written = med.written_text.strip()
@@ -56,24 +66,56 @@ def check_medicine(med: ReadMedicine) -> CheckedMedicine:
     if written and not is_written(name, written):
         problems.append(f"The name '{name}' is not in the written line.")
 
+    # Separate name and strength when appropriate
+    current = {
+        field: (getattr(med, field) or "").strip() or None
+        for field in FIELDS
+    }
+
+    split = split_name(
+        name,
+        current,
+        lambda piece: is_written(piece, written)
+    )
+
+    # OD can also be a product release/variant suffix. Without a separate instruction,
+    # keep that ambiguous token in the name rather than manufacturing a daily schedule.
+    if (med.frequency is None and (split.values.get('frequency') or '').upper() == 'OD'
+            and re.search(r'[A-Za-z][A-Za-z0-9-]*\s+OD$', name, re.I)):
+        split.name = name
+        split.values['frequency'] = None
+        problems.append('OD may be part of the product variant; confirm the written frequency separately.')
+    name = split.name
+
     values = {}
     for field in FIELDS:
-        value = (getattr(med, field) or "").strip() or None
+        value = split.values[field]
+
         if value is not None and not is_written(value, written):
-            problems.append(f"The {field} '{value}' is not on the paper, so it was removed.")
+            problems.append(
+                f"The {field} '{value}' is not on the paper, so it was removed."
+            )
             value = None
+
         values[field] = value
 
     marked_unclear = any(mark in written.lower() for mark in UNCLEAR_MARKS)
+
+    match_name = (
+        f"{name} {values['strength']}"
+        if "strength" in split.moved and values["strength"]
+        else None
+    )
 
     return CheckedMedicine(
         written_text=written,
         name=name,
         unclear=bool(med.unclear or marked_unclear or problems),
         problems=problems,
+        match_name=match_name,
         **values,
+        **{key: getattr(med, key) for key in ("dosage_form", "active_ingredients", "route", "start_date", "end_date", "instructions", "uncertain_fields")},
     )
-
 
 DATE_PATTERNS = (
     r"(?<!\d)\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*(\d{4}|\d{2})(?!\d)",      # 05/10/2026, 5-10-26
@@ -92,6 +134,9 @@ def check_prescription(result: PrescriptionRead) -> CheckedPrescription:
     medicines = [check_medicine(med) for med in result.medicines]
     warnings = []
 
+    if not medicines:
+        warnings.append("No medicines were found in this reading. Check the photo, read it again, or add the medicines by hand.")
+        
     counted = result.medicine_lines_on_page
     if counted is not None and counted != len(medicines):
         warnings.append(
@@ -104,6 +149,7 @@ def check_prescription(result: PrescriptionRead) -> CheckedPrescription:
         warnings.append(f"The date '{date}' looks incomplete. Check it against the photo.")
 
     return CheckedPrescription(
+        extraction_version=result.extraction_version,
         prescription_date=result.prescription_date,
         doctor_name=result.doctor_name,
         medicines=medicines,

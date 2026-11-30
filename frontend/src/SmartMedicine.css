@@ -1,0 +1,4 @@
+.smart-medicine{padding:1.1rem;border:1px solid var(--border,#d5d1c9);border-radius:12px;margin-block:1rem;color:inherit;background:var(--surface,transparent)}
+.smart-medicine header,.smart-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;justify-content:space-between}
+.smart-medicine h3{margin:0}.smart-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;margin-block:1rem}.smart-facts dt{font-size:.9rem;opacity:.8}.smart-facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}.smart-actions{justify-content:flex-start}.smart-original{border:0;width:100%;height:65vh}.smart-medicine summary{cursor:pointer}.smart-medicine button:focus-visible,.smart-medicine summary:focus-visible{outline:3px solid var(--accent,#967040);outline-offset:3px}
+@media(max-width:540px){.smart-facts{grid-template-columns:1fr}.smart-actions .button{width:100%}}

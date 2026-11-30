@@ -185,7 +185,8 @@ def test_the_summary_tells_the_story_in_plain_words(env):
     assert body["generated_on"] == str(TODAY)
     for needle in ("Summary for Meera Sharma", "ALLERGIES", "- Penicillin: Rash (moderate)", "does not replace a doctor or pharmacist"):
         assert needle in body["text"]
-    assert "Dolo 650" not in body["text"]                           # that course finished long ago
+    assert "Dolo 650" not in " ".join(sections["Medicines now"])    # that course finished long ago, so it is not current
+    assert any("Dolo 650" in line and "completed" in line for line in sections["Past medicines (stopped or completed)"])   # but it stays in the history
 
 
 def test_the_summary_of_a_new_person_is_honest_about_what_is_missing(env):

@@ -1,0 +1,11 @@
+.daily-exposure { margin-top: 24px; color: var(--text, inherit); }
+.exposure-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+.exposure-heading h4 { margin: 0; text-transform: capitalize; }
+.exposure-status, .exposure-total { font-size: 17px; }
+.exposure-ingredient { border-top: 1px solid var(--border); padding: 20px 0; overflow-wrap: anywhere; }
+.exposure-incomplete { padding: 14px; border-left: 3px solid var(--terracotta, #ac6948); background: var(--surface); }
+.exposure-contributions { padding-left: 22px; }
+.exposure-contributions > li { margin-bottom: 18px; }
+.exposure-contributions p { margin: 4px 0 10px; }
+.daily-exposure button { min-height: 44px; }
+@media (max-width: 600px) { .exposure-heading { align-items: flex-start; flex-direction: column; } }

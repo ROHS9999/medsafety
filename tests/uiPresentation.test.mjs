@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { consentParagraphs, consentDate, emergencyValue, emergencyEmpty, labHistoryCount } from '../frontend/src/uiPresentation.mjs';
+
+const legal = 'Original introduction.\n\n1. First original point.\n2. Second original point.\n3. Third original point.\n\nOriginal withdrawal wording.';
+assert.equal(consentParagraphs(legal).join(' '), legal.replace(/\s+/g, ' ').trim());
+assert.equal(consentParagraphs(legal).length, 5);
+assert.deepEqual(consentParagraphs(null), []);
+assert.equal(consentDate('2026-11-21T18:00:00').iso, '2026-11-21T18:00:00.000Z');
+assert.equal(consentDate('invalid'), null);
+assert.equal(emergencyValue('Age', 0), '0');
+assert.equal(emergencyValue('Pregnancy', false), 'No (as recorded)');
+assert.equal(emergencyValue('Pregnancy', null), 'Not recorded');
+assert.equal(emergencyValue('Kidney notes', null), 'No kidney function result recorded');
+assert.equal(emergencyEmpty('conditions'), 'No ongoing conditions recorded');
+const result = { test_name: 'Test A', unit: 'unit' };
+assert.equal(labHistoryCount(result, null), null);
+assert.equal(labHistoryCount(result, [result]), 1);
+assert.equal(labHistoryCount(result, [result, { ...result, value: 2 }]), 2);
+assert.equal(labHistoryCount(result, [result, { ...result, unit: 'different' }]), 1);
+console.log('PASS legal-text preservation, human-readable timestamps, explicit missing/false/zero emergency values and real result counts.');

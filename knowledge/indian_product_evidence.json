@@ -1,0 +1,346 @@
+{
+  "schema_version": 1,
+  "review_policy": "30-day review window; source retrieval is not evidence of current market availability or regulatory approval",
+  "products": [
+    {
+      "product_name": "Shelcal 500",
+      "canonical_id": "IN:TORRENT:SHELCAL-500",
+      "aliases": [],
+      "manufacturer": "Torrent Pharmaceuticals Ltd.",
+      "dosage_form": "film-coated tablet",
+      "ingredients": [
+        {
+          "name": "Elemental Calcium",
+          "quantity": "500",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "500 mg/tablet",
+          "basis": "500 mg elemental calcium equivalent from 1250 mg calcium carbonate",
+          "salt_form": "Calcium Carbonate (organic oyster-shell source)"
+        },
+        {
+          "name": "Vitamin D3",
+          "quantity": "250",
+          "unit": "IU",
+          "per_unit": "tablet",
+          "strength": "250 IU/tablet",
+          "basis": "activity in IU; no conversion to mass",
+          "salt_form": "Vitamin D3"
+        }
+      ],
+      "source_url": "https://www.torrentpharma.com/pi/storage/Upload/PI_Sheet/2624.pdf",
+      "source_section": "Composition, page 1",
+      "source_page": 1,
+      "adapter": "torrent_pdf",
+      "source_row": null,
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Akair LC",
+      "canonical_id": "IN:TORRENT:AKAIR-LC",
+      "aliases": [],
+      "manufacturer": "Torrent Pharmaceuticals Ltd.",
+      "dosage_form": "uncoated bilayered tablet",
+      "ingredients": [
+        {
+          "name": "Levocetirizine Hydrochloride",
+          "quantity": "5",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "5 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Levocetirizine Hydrochloride"
+        },
+        {
+          "name": "Montelukast",
+          "quantity": "10",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "10 mg/tablet",
+          "basis": "equivalent montelukast from montelukast sodium",
+          "salt_form": "Montelukast Sodium"
+        }
+      ],
+      "source_url": "https://www.torrentpharma.com/docs/AKAIR_LC_Tab_PI_Final_86b7eb9a1a.pdf",
+      "source_section": "Composition, page 1",
+      "source_page": 1,
+      "adapter": "torrent_pdf",
+      "source_row": null,
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Allerfex 120",
+      "canonical_id": "IN:TORRENT:ALLERFEX-120",
+      "aliases": [
+        "Allerfex 120 mg"
+      ],
+      "manufacturer": "Torrent Pharmaceuticals Ltd.",
+      "dosage_form": "film-coated tablet",
+      "ingredients": [
+        {
+          "name": "Fexofenadine Hydrochloride",
+          "quantity": "120",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "120 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Fexofenadine Hydrochloride"
+        }
+      ],
+      "source_url": "https://www.torrentpharma.com/assets/2821_9e26b2b065.pdf",
+      "source_section": "Composition, page 1",
+      "source_page": 1,
+      "adapter": "torrent_pdf",
+      "source_row": null,
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Allerfex 180",
+      "canonical_id": "IN:TORRENT:ALLERFEX-180",
+      "aliases": [
+        "Allerfex 180 mg"
+      ],
+      "manufacturer": "Torrent Pharmaceuticals Ltd.",
+      "dosage_form": "film-coated tablet",
+      "ingredients": [
+        {
+          "name": "Fexofenadine Hydrochloride",
+          "quantity": "180",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "180 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Fexofenadine Hydrochloride"
+        }
+      ],
+      "source_url": "https://www.torrentpharma.com/assets/2821_9e26b2b065.pdf",
+      "source_section": "Composition, page 1",
+      "source_page": 1,
+      "adapter": "torrent_pdf",
+      "source_row": null,
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Acarcip 25",
+      "canonical_id": "IN:CIPLA:ACARCIP-25",
+      "aliases": [
+        "Acarcip 25 mg"
+      ],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "tablet",
+      "ingredients": [
+        {
+          "name": "Acarbose",
+          "quantity": "25",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "25 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Acarbose"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "ANTI - DIABETIC, ACARCIP-25 TABS row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "ACARCIP-25 TABS",
+        "ACARBOSE IP 25 MG",
+        "TABLETS"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Acarcip 50",
+      "canonical_id": "IN:CIPLA:ACARCIP-50",
+      "aliases": [
+        "Acarcip 50 mg"
+      ],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "tablet",
+      "ingredients": [
+        {
+          "name": "Acarbose",
+          "quantity": "50",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "50 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Acarbose"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "ANTI - DIABETIC, ACARCIP-50 TABS row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "ACARCIP-50 TABS",
+        "ACARBOSE IP 50 MG",
+        "TABLETS"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Cipvildin-M 50/500",
+      "canonical_id": "IN:CIPLA:CIPVILDIN-M-50/500",
+      "aliases": [],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "tablet",
+      "ingredients": [
+        {
+          "name": "Vildagliptin",
+          "quantity": "50",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "50 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Vildagliptin"
+        },
+        {
+          "name": "Metformin Hydrochloride",
+          "quantity": "500",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "500 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Metformin Hydrochloride"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "ANTI - DIABETIC, CIPVILDIN-M TABS 50/500 row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "CIPVILDIN-M TABS 50/500",
+        "VILDAGLIPTIN 50 MG + METFORMIN HYDROCHLORIDE IP 500 MG",
+        "TABLETS"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Cipvildin-M 50/1000",
+      "canonical_id": "IN:CIPLA:CIPVILDIN-M-50/1000",
+      "aliases": [],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "tablet",
+      "ingredients": [
+        {
+          "name": "Vildagliptin",
+          "quantity": "50",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "50 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Vildagliptin"
+        },
+        {
+          "name": "Metformin Hydrochloride",
+          "quantity": "1000",
+          "unit": "mg",
+          "per_unit": "tablet",
+          "strength": "1000 mg/tablet",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Metformin Hydrochloride"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "ANTI - DIABETIC, CIPVILDIN-M TABS 50/1000 row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "CIPVILDIN-M TABS 50/1000",
+        "VILDAGLIPTIN 50 MG + METFORMIN HYDROCHLORIDE IP 1000 MG",
+        "TABLETS"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Cipmol Syrup",
+      "canonical_id": "IN:CIPLA:CIPMOL-SYRUP",
+      "aliases": [],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "syrup",
+      "ingredients": [
+        {
+          "name": "Paracetamol",
+          "quantity": "125",
+          "unit": "mg",
+          "per_unit": "5 mL",
+          "strength": "125 mg/5 mL",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Paracetamol"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "PAIN / ANALGESICS, CIPMOL SYRUP row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "CIPMOL SYRUP",
+        "PARACETAMOL IP 125 MG / 5ML",
+        "SYRUP"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    },
+    {
+      "product_name": "Cipmol Drops",
+      "canonical_id": "IN:CIPLA:CIPMOL-DROPS",
+      "aliases": [
+        "Cipmol Drops 15ml"
+      ],
+      "manufacturer": "Cipla Ltd.",
+      "dosage_form": "drops",
+      "ingredients": [
+        {
+          "name": "Paracetamol",
+          "quantity": "150",
+          "unit": "mg",
+          "per_unit": "mL",
+          "strength": "150 mg/mL",
+          "basis": "named substance mass; no salt-to-base conversion",
+          "salt_form": "Paracetamol"
+        }
+      ],
+      "source_url": "https://www.cipla.com/generic-product-list",
+      "source_section": "PAIN / ANALGESICS, CIPMOL DROPS 15ML row",
+      "source_page": null,
+      "adapter": "cipla_catalog",
+      "source_row": [
+        "CIPMOL DROPS 15ML",
+        "PARACETAMOL IP 150 MG / ML",
+        "DROPS"
+      ],
+      "last_verified_at": "2026-11-22T16:04:48.121768Z",
+      "source_publication_date": null,
+      "verification": "manufacturer_official",
+      "release_formulation": null
+    }
+  ]
+}

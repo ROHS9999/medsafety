@@ -4,6 +4,8 @@ from typing import Literal, Optional
 # from pydantic import BaseModel, EmailStr, Field, model_validator
 # from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, model_validator
+import ingredient_state
+import medstate
 from durations import suggest_days
 
 
@@ -153,6 +155,8 @@ class MedicineIn(BaseModel):
     duration_days: Optional[int] = Field(default=None, ge=1, le=3650)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
+    salt_name: Optional[str] = Field(default=None, max_length=500)
+    instructions: Optional[str] = Field(default=None, max_length=4000)
 
     @model_validator(mode="after")
     def check_dates(self):
@@ -164,13 +168,23 @@ class MedicineIn(BaseModel):
 class MedicineOut(MedicineIn):
     id: int
     prescription_id: int
+    manual_entry: bool = False
     salt_name: Optional[str] = None
+    salt_source: Optional[str] = None
     half_life_hours: Optional[float] = None
     confirmed: bool
+    stopped_on: Optional[date] = None
     duration_text: Optional[str] = None
     written_text: Optional[str] = None
     unclear: bool
     problems_text: Optional[str] = Field(default=None, exclude=True)
+    autofill_json: Optional[str] = Field(default=None, exclude=True)
+
+    @computed_field
+    @property
+    def autofill(self) -> Optional[dict]:
+        from smart_autofill import metadata
+        return metadata(self) or None
 
     @computed_field
     @property
@@ -179,7 +193,32 @@ class MedicineOut(MedicineIn):
     @computed_field
     @property
     def suggested_duration_days(self) -> Optional[int]:
+        if self.autofill_json:
+            from smart_autofill import duration_days
+            return duration_days(self.duration_text)
         return suggest_days(self.duration_text)
+
+    @computed_field
+    @property
+    def ingredient_status(self) -> str:
+        """verified, patient_confirmed, suggested or not_verified (see ingredient_state.py)."""
+        return ingredient_state.status_of(self.salt_name, self.salt_source)[0]
+
+    @computed_field
+    @property
+    def ingredient_label(self) -> str:
+        """Short text for the screen. 'Ingredient not verified' when nothing sure is known."""
+        return ingredient_state.status_of(self.salt_name, self.salt_source)[1]
+
+    @computed_field
+    @property
+    def status(self) -> str:
+        """active, stopped, completed or unconfirmed (see medstate.py)."""
+        return medstate.state_of(self)
+
+
+class StopIn(BaseModel):
+    stopped_on: Optional[date] = None      # first day not taken; default today
 
 
 class ConfirmListIn(BaseModel):

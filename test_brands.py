@@ -14,6 +14,7 @@ import models
 import reading_job
 from brands import Matcher, candidates, load_brands, normalize
 from database import Base, get_db
+from safety import split_salts
 
 ROWS = """brand,salt,source
 Dolo 650,Paracetamol,test
@@ -222,3 +223,85 @@ def test_check_lists_salts_missing_from_the_interaction_data(env):
     assert "Augmentin" in names                      # clavulanic acid is not in this little test data
     assert "Brufen" in names                         # ibuprofen is not either
     assert all(brand != "Zerodol" or missing == ["aceclofenac"] for brand, _, missing in problems)
+
+
+# ---------------------------------------------------------------- brand-to-salt fix (Part 1)
+
+def shipped_matcher():
+    table = load_brands()
+    generics = set()
+    for salt in table.salts.values():
+        generics |= set(split_salts(salt))
+    return Matcher(table, generics)
+
+
+def test_required_lookups_on_the_shipped_table():
+    m = shipped_matcher()
+    assert m.exact_salt("Dolo") == "Paracetamol"
+    assert m.exact_salt("Tab Dolo 650") == "Paracetamol"
+    assert m.exact_salt("Pantocid") == "Pantoprazole"                 # no strength written
+    assert m.exact_salt("Pantocid 40 mg") == "Pantoprazole"
+    assert m.exact_salt("Allegra") == "Fexofenadine"
+    assert m.exact_salt("Olmesar") == "Olmesartan"                    # verified row added (see the file's source column)
+    assert m.find("Xyzzyqplm") is None and m.exact_salt("Xyzzyqplm") is None   # unknown: nothing made up
+
+
+def test_a_family_member_with_its_own_name_is_not_the_plain_brand():
+    m = shipped_matcher()
+    assert m.exact_salt("Allegra M") == "Montelukast + Fexofenadine"
+    assert m.exact_salt("Allegra") == "Fexofenadine"
+    assert m.exact_salt("Pantocid DSR") == "Pantoprazole + Domperidone"
+    assert m.exact_salt("Pantocid") == "Pantoprazole"
+
+
+def test_variants_that_are_not_in_the_table_are_never_guessed():
+    m = shipped_matcher()
+    for name in ["Olmesar A", "Olmesar Plus", "Zerodol SP", "Telma BP", "Allegra X"]:
+        assert m.exact_salt(name) is None
+        assert m.find(name) is None, name              # not even a suggestion: it may be a different product
+
+
+def test_a_brand_written_without_strength_needs_all_its_strengths_to_agree(tmp_path):
+    table = load_brands(write_table(tmp_path, "brand,salt,source\nFoo 10,Aaa,x\nFoo 20,Aaa,x\nBar 10,Aaa,x\nBar 20,Bbb,x\n"))
+    m = Matcher(table, {"aaa", "bbb"})
+    assert m.exact_salt("Foo") == "Aaa" and m.exact_salt("Foo 5") == "Aaa"
+    assert m.exact_salt("Bar") is None                  # the family disagrees: no match, no suggestion by stem
+    assert m.exact_salt("Bar 10") == "Aaa" and m.exact_salt("Bar 20") == "Bbb"
+    assert table.ambiguous == {"bar"}
+
+
+def test_exact_row_wins_over_the_strength_free_match(tmp_path):
+    table = load_brands(write_table(tmp_path, "brand,salt,source\nFoo,Aaa,x\nFoo 10,Aaa,x\nFoo P,Bbb,x\n"))
+    m = Matcher(table, {"aaa", "bbb"})
+    assert m.exact("Foo P").salt == "Bbb"
+    assert m.exact("Foo 10").matched_as == "Foo 10"
+
+
+def test_unreadable_or_double_names_are_not_matched():
+    m = shipped_matcher()
+    assert m.exact_salt("Lap Nexpro IT") is None        # 'Lap' is not a form word: do not guess it was 'Cap'
+    assert m.exact_salt("Clonotril or LONAZEP") is None # two brands in one line
+    assert m.exact_salt("Cap Nexpro IT") == "Esomeprazole + Itopride"
+
+
+def test_a_misspelling_is_a_suggestion_even_for_a_stem():
+    m = shipped_matcher()
+    match = m.find("Pantocd")
+    assert match.how == "close" and match.salt == "Pantoprazole"
+    assert m.exact_salt("Pantocd") is None
+
+
+def test_normalize_extra_cases():
+    assert normalize("Tab Dolo 650 Film Coated") == "dolo 650"
+    assert normalize("\uff24olo 650") == "dolo 650"                 # full-width letter
+    assert normalize("Tab Eltroxin 50 \u00b5g") == "eltroxin 50"
+    assert normalize("Tab. Dolo-650 mg") == "dolo 650"             # old behaviour unchanged
+
+
+def test_every_row_of_the_shipped_table_has_a_source():
+    import csv
+    rows = list(csv.DictReader(open(brands.BRAND_FILE, encoding="utf-8-sig", newline="")))
+    assert rows and all(row["source"].strip() for row in rows)
+    for row in rows:
+        if row["source"].startswith("verified"):
+            assert row["source"].count("http") >= 2 or brands.is_official_source(row["source"]), row["brand"]   # two sources, or one manufacturer/official page

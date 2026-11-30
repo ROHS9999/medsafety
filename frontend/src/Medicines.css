@@ -1,0 +1,23 @@
+.manual-medicines { font-size: 16px; line-height: 1.6; }
+.manual-medicines .card, .manual-card { padding: 24px; margin-bottom: 20px; }
+.manual-card { background: var(--surface, #fffdf7); border: 1px solid var(--border, #d7cbb4); border-radius: 14px; }
+.manual-card > details > summary { cursor: pointer; padding: 8px 0; font-size: 18px; overflow-wrap: anywhere; }
+.manual-card-strength { margin-left: 12px; font-size: 15px; font-weight: 400; }
+.manual-card-status { display: block; font-size: 14px; font-weight: 500; margin-top: 5px; color: var(--muted, #716c64); }
+.manual-medicines summary:focus-visible { outline: 2px solid var(--primary, #1d5c58); outline-offset: 3px; }
+.manual-facts { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 3fr); gap: 12px; }
+.manual-facts dt { font-weight: 600; }
+.manual-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.manual-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.manual-medicine-form { margin-top: 20px; }
+.manual-medicine-form h3 { font-size: 22px; }
+.manual-medicine-form fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.manual-medicine-form label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; }
+.manual-medicine-form input:not([type="checkbox"]), .manual-medicine-form textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; color: var(--text); background: var(--surface, #fffdf7); border: 1px solid var(--border, #d7cbb4); border-radius: 8px; }
+.manual-medicine-form textarea { margin-bottom: 16px; }
+.manual-medicine-form label.manual-confirm { flex-direction: row; gap: 10px; align-items: flex-start; margin: 22px 0 10px; }
+.manual-medicine-form .manual-confirm input { flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; padding: 0; margin-top: 4px; accent-color: var(--primary, #1d5c58); }
+.manual-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 20px; }
+.manual-note, .manual-lookup { font-size: 15px; margin: 16px 0; }
+.manual-lookup { padding: 16px; border-left: 3px solid var(--primary, #1d5c58); }
+@media(max-width:600px) { .manual-fields { grid-template-columns: 1fr; } .manual-facts { grid-template-columns: 1fr; gap: 5px; } .manual-card { padding: 18px; } }

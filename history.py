@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+import medstate
 import models
 from safety import egfr_of
 from schemas import LabOut
@@ -165,7 +166,7 @@ def medicine_line(m) -> str:
     for extra in (m.strength, m.frequency):
         if extra:
             text += f", {extra}"
-    return text + (f", until {m.end_date}" if m.end_date else ", long-term")
+    return text + (f", until {m.end_date}" if m.end_date else ", end date not recorded")
 
 
 def build_summary(db: Session, user_id: int, today: Optional[date] = None) -> Summary:
@@ -209,11 +210,20 @@ def build_summary(db: Session, user_id: int, today: Optional[date] = None) -> Su
     if over:
         sections.append(SummarySection(title="Past illnesses", lines=over))
 
-    current = (db.query(models.Medicine)
-               .filter(models.Medicine.user_id == user_id, models.Medicine.confirmed.is_(True),
-                       or_(models.Medicine.end_date.is_(None), models.Medicine.end_date >= today))
-               .order_by(models.Medicine.start_date.desc(), models.Medicine.id.desc()).all())
+    confirmed = (db.query(models.Medicine)
+                 .filter(models.Medicine.user_id == user_id, models.Medicine.confirmed.is_(True))
+                 .order_by(models.Medicine.start_date.desc(), models.Medicine.id.desc()).all())
+    current = [m for m in confirmed if medstate.is_active(m, today) and (m.start_date is None or m.start_date <= today)]
     sections.append(SummarySection(title="Medicines now", lines=[medicine_line(m) for m in current] or ["None."]))
+    not_started = [m for m in confirmed if medstate.is_active(m, today) and m.start_date and m.start_date > today]
+    if not_started:
+        sections.append(SummarySection(title="Medicines not started", lines=[f"{m.name}, starts {m.start_date}" for m in not_started]))
+    past = [m for m in confirmed if not medstate.is_active(m, today)]
+    if past:
+        sections.append(SummarySection(title="Past medicines (stopped or completed)", lines=[
+            f"{m.name}" + (f" ({m.salt_name})" if m.salt_name else "") + ", "
+            + (f"stopped on {m.stopped_on}" if medstate.state_of(m, today) == medstate.STOPPED
+               else f"completed {medstate.planned_end(m)}") for m in past]))
 
     prescriptions = (db.query(models.Prescription).filter(models.Prescription.user_id == user_id)
                      .order_by(models.Prescription.prescription_date.desc(), models.Prescription.id.desc()).all())

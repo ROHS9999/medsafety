@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+import medstate
 import models
 from knowledge import Knowledge, default_knowledge
 
@@ -31,7 +32,7 @@ ALIASES = {
     "salbutamol": ["albuterol"], "albuterol": ["salbutamol"],
     "adrenaline": ["epinephrine"], "epinephrine": ["adrenaline"],
     "noradrenaline": ["norepinephrine"], "norepinephrine": ["noradrenaline"],
-    "frusemide": ["furosemide"], "glibenclamide": ["glyburide"],
+    "frusemide": ["furosemide"], "furosemide": ["frusemide"], "glibenclamide": ["glyburide"],
     "lignocaine": ["lidocaine"], "pethidine": ["meperidine"],
     "rifampicin": ["rifampin"], "rifampin": ["rifampicin"],
     "thyroxine": ["levothyroxine"], "l-thyroxine": ["levothyroxine"],
@@ -62,18 +63,32 @@ def split_salts(salt_name: str) -> list:
     return [clean(part) for part in parts if clean(part)]
 
 
+def alias_spellings(name: str):
+    """Supported aliases work in both directions, including transitive spellings."""
+    seen, pending = {name}, [name]
+    while pending:
+        current = pending.pop(0)
+        neighbours = list(ALIASES.get(current, []))
+        neighbours += [key for key, targets in ALIASES.items() if current in targets]
+        for candidate in neighbours:
+            if candidate not in seen:
+                seen.add(candidate)
+                pending.append(candidate)
+                yield candidate
+
+
 def spellings_to_try(name: str):
     base = clean(name)
     yield base
-    yield from ALIASES.get(base, [])
+    yield from alias_spellings(base)
     no_brackets = clean(re.sub(r"\(.*?\)", " ", base))
     if no_brackets and no_brackets != base:
         yield no_brackets
-        yield from ALIASES.get(no_brackets, [])
+        yield from alias_spellings(no_brackets)
     stripped = " ".join(word for word in no_brackets.split() if word not in SALT_WORDS)
     if stripped and stripped != no_brackets:
         yield stripped
-        yield from ALIASES.get(stripped, [])
+        yield from alias_spellings(stripped)
 
 
 def spellings(name: str) -> set:
@@ -83,6 +98,13 @@ def spellings(name: str) -> set:
 def resolve(name: str, known: set) -> Optional[str]:
     """The name as it is spelled in the interaction data, or None if it is not there."""
     return next((spelling for spelling in spellings_to_try(name) if spelling in known), None)
+
+
+def same_drug_key(name: str) -> str:
+    """One key for the same ingredient written differently (paracetamol / acetaminophen, 'metformin
+    hydrochloride' / 'metformin'), so duplicates are found even when the name is not in the interaction data."""
+    forms = spellings(name)
+    return min(forms) if forms else clean(name)
 
 
 def alias_in_text(alias: str, text: str) -> bool:
@@ -156,6 +178,21 @@ class Question(BaseModel):
     max_value: Optional[float] = None
 
 
+class SafetySummary(BaseModel):
+    """Counts only. A count of zero never means 'safe': see not_fully_checked and the notes."""
+    active_medicines: int = 0                # medicines the patient is taking now
+    in_body_only: int = 0                    # stopped/completed, still counted because of washout
+    serious_interactions: int = 0            # DDInter level Major
+    moderate_interactions: int = 0
+    minor_interactions: int = 0
+    unrated_interactions: int = 0
+    duplicate_ingredients: int = 0
+    allergy_warnings: int = 0
+    illness_warnings: int = 0                # conditions, pregnancy, kidney value
+    not_fully_checked: int = 0               # medicines with a missing or unknown ingredient
+    no_active_medicines: bool = False
+
+
 class SafetyReport(BaseModel):
     checked: list[CheckedItem]
     not_checked: list[NotChecked]
@@ -170,21 +207,19 @@ class SafetyReport(BaseModel):
     conditions_ignored: list[str]
     notes: list[str]
     questions: list[Question] = []              # facts we are missing (filled in by the endpoint)
+    summary: Optional[SafetySummary] = None     # counts per kind of warning
 
 
 # ---------------------------------------------------------------- reading the data
 def current_confirmed(db: Session, user_id: int) -> list:
-    """Confirmed medicines that are not finished yet."""
-    return (
+    """Confirmed medicines the patient is taking now (state 'active', see medstate.py)."""
+    rows = (
         db.query(models.Medicine)
-        .filter(
-            models.Medicine.user_id == user_id,
-            models.Medicine.confirmed.is_(True),
-            or_(models.Medicine.end_date.is_(None), models.Medicine.end_date >= date.today()),
-        )
+        .filter(models.Medicine.user_id == user_id, models.Medicine.confirmed.is_(True))
         .order_by(models.Medicine.id)
         .all()
     )
+    return [m for m in rows if medstate.is_active(m, date.today())]
 
 
 def known_names(db: Session) -> set:
@@ -230,7 +265,8 @@ def washout_for(medicine, components: list, lookup: dict):
 
 
 def active_entries(db: Session, user_id: int, today: date, knowledge: Knowledge) -> list:
-    """Confirmed medicines that are being taken, or finished but may still be active in the body."""
+    """The medicines the safety check looks at: every ACTIVE medicine, plus stopped or completed ones that may
+    still be in the body (last day taken + washout has not passed yet). Same state rules as medstate.py."""
     lookup = half_life_lookup(knowledge)
     rows = (
         db.query(models.Medicine)
@@ -245,15 +281,21 @@ def active_entries(db: Session, user_id: int, today: date, knowledge: Knowledge)
     )
     entries = []
     for medicine in rows:
+        state = medstate.state_of(medicine, today)
+        if medstate.never_taken(medicine):
+            continue                                    # stopped before it was ever started: no exposure
+        last_day = medstate.last_day_taken(medicine)
         components = split_salts(medicine.salt_name or "")
         days, known = washout_for(medicine, components, lookup)
-        until = medicine.end_date + timedelta(days=days) if medicine.end_date else None
-        if until is not None and until < today:
+        until = last_day + timedelta(days=days) if last_day else None
+        if state != medstate.ACTIVE and (until is None or until < today):
+            continue                                    # stopped/completed and no longer in the body
+        if state == medstate.ACTIVE and until is not None and until < today:
             continue
         entries.append(SimpleNamespace(
             medicine=medicine, components=components, washout_days=days, washout_known=known,
-            start=medicine.start_date or today, end=medicine.end_date, until=until,
-            finished=bool(medicine.end_date and medicine.end_date < today)))
+            start=medicine.start_date or today, end=last_day, until=until,
+            state=state, finished=state != medstate.ACTIVE))
     return entries
 
 
@@ -472,6 +514,7 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
     owners, shown_as = {}, {}
     for entry, parts in usable:
         for used, _, typed in parts:
+            used = same_drug_key(typed)
             shown_as.setdefault(used, typed)
             group = owners.setdefault(used, [])
             if all(entry is not other for other in group):
@@ -530,11 +573,23 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
     unrated = [w for w in overlapping if w.severity == "Unknown"]
 
     still_in_body = [
-        f"{e.medicine.name}: the course ended on {e.end}, but it may still be active until about {e.until}."
+        (f"{e.medicine.name}: stopped on {e.medicine.stopped_on}, but it may still be active until about {e.until}."
+         if getattr(e, "state", None) == medstate.STOPPED else
+         f"{e.medicine.name}: the course ended on {e.end}, but it may still be active until about {e.until}.")
         for e in entries if e.finished]
 
     assumed = [e.medicine.name for e in entries if e.end and e.components and not e.washout_known]
 
+    if not entries:
+        notes.append("There are no active medicines to check. This is not a statement that anything is safe.")
+    family_forms_all = set()
+    for family in knowledge.allergy_families:
+        family_forms_all |= family_forms(family)
+    loose = [a.substance for a in person.allergies
+             if spellings(a.substance) and not (spellings(a.substance) & family_forms_all)]
+    if loose and entries:
+        notes.append("These saved allergies have no known medicine group, so they were only matched by exact "
+                     "ingredient name: " + ", ".join(loose) + ".")
     if allergy_warnings:
         notes.append(f"{len(allergy_warnings)} allergy warning(s) found.")
     if unrated:
@@ -552,8 +607,18 @@ def run_safety_check(db: Session, entries: list, person, knowledge: Knowledge, t
         notes.append("No rules exist yet for: " + ", ".join(unmatched) + ". These were not checked against the medicines.")
     notes.append(NOT_A_GUARANTEE)
 
+    count = lambda level: sum(1 for w in interactions if w.severity == level)
+    summary = SafetySummary(
+        active_medicines=sum(1 for e in entries if not e.finished),
+        in_body_only=sum(1 for e in entries if e.finished),
+        serious_interactions=count("Major"), moderate_interactions=count("Moderate"),
+        minor_interactions=count("Minor"), unrated_interactions=len(unrated),
+        duplicate_ingredients=len(duplicates), allergy_warnings=len(allergy_warnings),
+        illness_warnings=len(illness_warnings), not_fully_checked=len(not_checked),
+        no_active_medicines=not entries)
+
     return SafetyReport(
-        checked=checked, not_checked=not_checked, allergy_warnings=allergy_warnings,
+        summary=summary, checked=checked, not_checked=not_checked, allergy_warnings=allergy_warnings,
         illness_warnings=illness_warnings, duplicates=duplicates, interactions=interactions,
         unrated=unrated, separated=separated, still_in_body=still_in_body,
         conditions_counted=[describe_condition(c, True, c.id in told_ids) for c in counted],

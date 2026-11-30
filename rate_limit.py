@@ -3,7 +3,9 @@
 The counts are kept in memory, so they start again when the server restarts, and each server process has
 its own counts. That is fine for one server. When we go online (Brick 37), the hosting platform should add its own limit too.
 """
+import ipaddress
 import math
+import os
 import time
 from collections import defaultdict, deque
 
@@ -46,7 +48,20 @@ login_failures = RateLimiter(max_events=5, window_seconds=15 * 60)     # 5 wrong
 signups = RateLimiter(max_events=10, window_seconds=60 * 60)           # 10 sign-ups an hour from one address
 
 
+# def client_ip(request: Request) -> str:
+#     return request.client.host if request.client else "unknown"
+
 def client_ip(request: Request) -> str:
+    """Behind a hosting proxy the socket address is the proxy, the same for everybody. CLIENT_IP_HEADER names the header
+    the host fills with the real address (on Render: cf-connecting-ip). Only set it when ALL traffic comes through that host,
+    because otherwise a visitor could write that header himself. A value that is not an IP address is ignored."""
+    header = os.getenv("CLIENT_IP_HEADER", "").strip().lower()
+    if header:
+        value = request.headers.get(header, "").split(",")[0].strip()
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            pass
     return request.client.host if request.client else "unknown"
 
 

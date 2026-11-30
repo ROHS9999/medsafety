@@ -37,9 +37,19 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 
-def create_token(user_id: int) -> str:
+def create_token(user_id: int, identity=None) -> str:
     expires = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
-    return jwt.encode({"sub": str(user_id), "exp": expires}, SECRET_KEY, algorithm=ALGORITHM)
+    payload = {"sub": str(user_id), "exp": expires}
+    if identity is not None:
+        payload['account_identity'] = identity
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def token_identity(token: str):
+    try:
+        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM]).get('account_identity')
+    except jwt.PyJWTError:
+        return None
 
 
 def decode_token(token: str):

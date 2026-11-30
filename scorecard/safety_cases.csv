@@ -1,0 +1,51 @@
+case_id,what_it_tests,sex,age,pregnant,egfr,allergies,conditions,medicines,expect,verified_by,source
+A01,Penicillin allergy and amoxicillin,female,30,,,penicillin,,amoxicillin,allergy:amoxicillin,,drafted by AI - verify
+A02,Penicillin allergy and ampicillin,male,40,,,penicillin,,ampicillin,allergy:ampicillin,,drafted by AI - verify
+A03,Penicillin allergy and a combination that contains amoxicillin,female,25,,,penicillin,,amoxicillin + clavulanic acid,allergy:amoxicillin,,drafted by AI - verify
+A04,Sulfa allergy and cotrimoxazole,male,50,,,sulfa,,cotrimoxazole,allergy:cotrimoxazole,,drafted by AI - verify
+A05,Aspirin allergy and ibuprofen (same NSAID family),female,35,,,aspirin,,ibuprofen,allergy:ibuprofen,,drafted by AI - verify
+A06,NSAID allergy and diclofenac,male,45,,,nsaid,,diclofenac,allergy:diclofenac,,drafted by AI - verify
+A07,Cephalosporin allergy and cefixime,female,28,,,cephalosporin,,cefixime,allergy:cefixime,,drafted by AI - verify
+A08,ACE inhibitor allergy and ramipril,male,60,,,ace inhibitor,,ramipril,allergy:ramipril,,drafted by AI - verify
+A09,Penicillin allergy and azithromycin (a different family: no allergy warning),female,30,,,penicillin,,azithromycin,,,drafted by AI - verify
+A10,Penicillin allergy and paracetamol (no allergy warning),male,30,,,penicillin,,paracetamol,,,drafted by AI - verify
+A11,A food allergy is not a medicine allergy,female,22,,,peanuts,,paracetamol,,,drafted by AI - verify
+I01,Long-term asthma and ibuprofen,male,32,,,,asthma|chronic|ongoing,ibuprofen,illness:ibuprofen:asthma,,drafted by AI - verify
+I02,Asthma and propranolol,female,38,,,,asthma|chronic|ongoing,propranolol,illness:propranolol:asthma,,drafted by AI - verify
+I03,Asthma and paracetamol (no warning),male,29,,,,asthma|chronic|ongoing,paracetamol,,,drafted by AI - verify
+I04,Short-term asthma that is over is ignored (idea 1),female,33,,,,asthma|acute|resolved,ibuprofen,,,drafted by AI - verify
+I05,Long-term asthma always counts even if marked resolved (idea 1),male,41,,,,asthma|chronic|resolved,ibuprofen,illness:ibuprofen:asthma,,drafted by AI - verify
+I06,Kidney disease with eGFR 40 and ibuprofen,male,62,,40,,chronic kidney disease|chronic|ongoing,ibuprofen,illness:ibuprofen:kidney problems,,drafted by AI - verify
+I07,eGFR 40 without a kidney illness entered and ibuprofen,female,58,,40,,,ibuprofen,illness:ibuprofen:kidney problems,,drafted by AI - verify
+I08,Normal kidney value and ibuprofen (no warning),male,35,,90,,,ibuprofen,,,drafted by AI - verify
+I09,eGFR 25 and metformin,male,70,,25,,,metformin,illness:metformin:kidney problems,,drafted by AI - verify
+I10,eGFR 40 and metformin,female,66,,40,,,metformin,illness:metformin:kidney problems,,drafted by AI - verify
+I11,eGFR 70 and metformin (no warning),male,55,,70,,,metformin,,,drafted by AI - verify
+I12,Stomach ulcer and diclofenac,male,48,,,,stomach ulcer|chronic|ongoing,diclofenac,illness:diclofenac:stomach ulcer,,drafted by AI - verify
+I13,Heart failure and pioglitazone,female,68,,,,heart failure|chronic|ongoing,pioglitazone,illness:pioglitazone:heart failure,,drafted by AI - verify
+I14,Diabetes and prednisolone,male,52,,,,diabetes|chronic|ongoing,prednisolone,illness:prednisolone:diabetes,,drafted by AI - verify
+I15,High blood pressure and ibuprofen,female,57,,,,hypertension|chronic|ongoing,ibuprofen,illness:ibuprofen:high blood pressure,,drafted by AI - verify
+I16,G6PD deficiency and nitrofurantoin,male,36,,,,g6pd deficiency|chronic|ongoing,nitrofurantoin,illness:nitrofurantoin:g6pd deficiency,,drafted by AI - verify
+P01,Pregnant and telmisartan,female,29,yes,95,,,telmisartan,illness:telmisartan:pregnancy,,drafted by AI - verify
+P02,Pregnant and warfarin,female,31,yes,95,,,warfarin,illness:warfarin:pregnancy,,drafted by AI - verify
+P03,Pregnant and doxycycline,female,26,yes,95,,,doxycycline,illness:doxycycline:pregnancy,,drafted by AI - verify
+P04,Pregnant and atorvastatin,female,34,yes,95,,,atorvastatin,illness:atorvastatin:pregnancy,,drafted by AI - verify
+P05,Pregnant and ibuprofen,female,27,yes,95,,,ibuprofen,illness:ibuprofen:pregnancy,,drafted by AI - verify
+P06,Pregnant and paracetamol (no warning),female,27,yes,95,,,paracetamol,,,drafted by AI - verify
+P07,Not pregnant and telmisartan (no pregnancy warning),female,40,no,95,,,telmisartan,,,drafted by AI - verify
+D01,The same salt in two medicines,male,44,,90,,,paracetamol;ibuprofen + paracetamol,duplicate:paracetamol;interaction:paracetamol+ibuprofen:Not rated,,drafted by AI - verify
+D02,Two different salts are not a duplicate,male,44,,90,,,paracetamol;azithromycin,,,drafted by AI - verify
+N01,Warfarin and aspirin,male,65,,90,,,warfarin;aspirin,interaction:aspirin+warfarin,,drafted by AI - verify
+N02,Warfarin and ibuprofen,female,60,,90,,,warfarin;ibuprofen,interaction:ibuprofen+warfarin,,drafted by AI - verify
+N03,Simvastatin and clarithromycin,male,58,,90,,,simvastatin;clarithromycin,interaction:simvastatin+clarithromycin,,drafted by AI - verify
+N04,Ciprofloxacin and tizanidine,female,50,,90,,,ciprofloxacin;tizanidine,interaction:ciprofloxacin+tizanidine,,drafted by AI - verify
+N05,Sildenafil and isosorbide mononitrate,male,62,,90,,,sildenafil;isosorbide mononitrate,interaction:sildenafil+isosorbide mononitrate,,drafted by AI - verify
+N06,Atorvastatin and clarithromycin,female,55,,90,,,atorvastatin;clarithromycin,interaction:atorvastatin+clarithromycin,,drafted by AI - verify
+N07,Fluoxetine and tramadol,male,42,,90,,,fluoxetine;tramadol,interaction:fluoxetine+tramadol,,drafted by AI - verify
+N08,Amlodipine and simvastatin,female,63,,90,,,amlodipine;simvastatin,interaction:amlodipine+simvastatin,,drafted by AI - verify
+N09,Methotrexate and ibuprofen,female,52,,90,,,methotrexate;ibuprofen,interaction:methotrexate+ibuprofen,,drafted by AI - verify
+N10,Paracetamol and pantoprazole (no interaction expected),male,38,,90,,,paracetamol;pantoprazole,interaction:paracetamol+pantoprazole:Not rated,,drafted by AI - verify
+N11,Cetirizine and paracetamol (no interaction expected),female,24,,90,,,cetirizine;paracetamol,interaction:cetirizine+paracetamol:Not rated,,drafted by AI - verify
+T01,Aspirin course ended long ago then warfarin starts (idea 3: no overlap and washout over),male,66,,90,,,aspirin|60|5;warfarin|0|30,,,drafted by AI - verify
+T02,Aspirin course just ended and warfarin starts (idea 3: aspirin may still act),male,66,,90,,,aspirin|10|5;warfarin|0|30,interaction:aspirin+warfarin,,drafted by AI - verify
+C01,Several problems at once: penicillin allergy + amoxicillin + warfarin and aspirin,female,64,,90,penicillin,,amoxicillin;warfarin;aspirin,allergy:amoxicillin;interaction:aspirin+warfarin;interaction:amoxicillin+warfarin:Moderate;interaction:aspirin+amoxicillin:Not rated,,drafted by AI - verify

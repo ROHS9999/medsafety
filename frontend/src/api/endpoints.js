@@ -1,53 +1,44 @@
-// One function per backend call, exactly as listed in Backend_API_Guide.docx.
-import { request } from './client';
-
-const resource = (base) => ({
-  list: (params) => request(base, { params }),
-  create: (json) => request(base, { method: 'POST', json }),
-  update: (id, json) => request(`${base}/${id}`, { method: 'PUT', json }), // PUT replaces the whole object
-  remove: (id) => request(`${base}/${id}`, { method: 'DELETE' }),
-});
-
-export const api = {
-  // Account
-  health: () => request('/health', { auth: false }),
-  login: (email, password) =>
-    request('/login', { method: 'POST', form: new URLSearchParams({ username: email, password }), auth: false }),
-  signup: (email, password) => request('/signup', { method: 'POST', json: { email, password }, auth: false }),
-  me: () => request('/me'),
-
-  // Profile (GET gives 404 until it has been created)
-  getProfile: () => request('/profile'),
-  saveProfile: (json) => request('/profile', { method: 'PUT', json }),
-
-  conditions: resource('/conditions'),
-  allergies: resource('/allergies'),
-  labs: { ...resource('/labs'), latest: () => request('/labs/latest') },
-  doctors: resource('/doctors'),
-
-  prescriptions: {
-    list: (params) => request('/prescriptions', { params }),
-    get: (id) => request(`/prescriptions/${id}`),
-    create: (form) => request('/prescriptions', { method: 'POST', form }),
-    remove: (id) => request(`/prescriptions/${id}`, { method: 'DELETE' }),
-    confirm: (id) => request(`/prescriptions/${id}/confirm`, { method: 'POST', json: { nothing_is_missing: true } }),
-    file: (id) => request(`/prescriptions/${id}/file`, {}, 'blob'),
-    medicines: (id) => request(`/prescriptions/${id}/medicines`),
-    addMedicine: (id, json) => request(`/prescriptions/${id}/medicines`, { method: 'POST', json }),
-    reread: (id) => request(`/prescriptions/${id}/read`, { method: 'POST' }),
-  },
-
-  medicines: {
-    current: () => request('/medicines/current'),
-    update: (id, json, confirm = false) =>
-      request(`/medicines/${id}`, { method: 'PUT', json, params: confirm ? { confirm: 'true' } : undefined }),
-    remove: (id) => request(`/medicines/${id}`, { method: 'DELETE' }),
-    confirm: (id) => request(`/medicines/${id}/confirm`, { method: 'POST' }),
-    setSalt: (id, salt_name) => request(`/medicines/${id}/salt`, { method: 'PUT', json: { salt_name } }),
-  },
-
-  safety: {
-    check: () => request('/safety/check'),
-    explain: () => request('/safety/explain'), // can take up to a minute the first time
-  },
-};
+import { api } from './client.js'
+const crud = (p) => ({
+  list: (query) => api(p, { query }), create: (json) => api(p, { method: 'POST', json }),
+  update: (id, json) => api(`${p}/${id}`, { method: 'PUT', json }), remove: (id) => api(`${p}/${id}`, { method: 'DELETE' }),
+})
+export const health = () => api('/health', { auth: false })
+export const signup = (email, password) => api('/signup', { method: 'POST', json: { email, password }, auth: false })
+export const login = (email, password) => api('/login', { method: 'POST', form: new URLSearchParams({ username: email, password }), auth: false })
+export const me = () => api('/me')
+export const profile = { get: () => api('/profile'), put: (json) => api('/profile', { method: 'PUT', json }) }
+export const conditions = crud('/conditions')
+export const allergies = crud('/allergies')
+export const labs = { ...crud('/labs'), latest: () => api('/labs/latest') }
+export const doctors = crud('/doctors')
+export const prescriptions = {
+  list: (query) => api('/prescriptions', { query }), get: (id) => api(`/prescriptions/${id}`),
+  create: (form) => api('/prescriptions', { method: 'POST', form }), remove: (id) => api(`/prescriptions/${id}`, { method: 'DELETE' }),
+  file: (id) => api(`/prescriptions/${id}/file`, { blob: true }), read: (id) => api(`/prescriptions/${id}/read`, { method: 'POST' }),
+  confirm: (id) => api(`/prescriptions/${id}/confirm`, { method: 'POST', json: { nothing_is_missing: true } }),
+}
+export const medicines = {
+  ofPrescription: (id) => api(`/prescriptions/${id}/medicines`), add: (id, json) => api(`/prescriptions/${id}/medicines`, { method: 'POST', json }),
+  update: (id, json, confirm) => api(`/medicines/${id}`, { method: 'PUT', json, query: confirm ? { confirm: 'true' } : undefined }),
+  confirm: (id) => api(`/medicines/${id}/confirm`, { method: 'POST' }), salt: (id, salt_name) => api(`/medicines/${id}/salt`, { method: 'PUT', json: { salt_name } }),
+  current: () => api('/medicines/current'), remove: (id) => api(`/medicines/${id}`, { method: 'DELETE' }),
+}
+export const brandLookup = (name) => api('/brands/lookup', { query: { name } })
+export const readingUsage = () => api('/reading/usage')
+export const safety = { explain: () => api('/safety/explain'), check: () => api('/safety/check'), alternatives: () => api('/safety/alternatives') }
+export const questions = { list: () => api('/questions'), answer: (json) => api('/questions/answer', { method: 'POST', json }), history: () => api('/answers') }
+export const timeline = (query) => api('/timeline', { query })
+export const search = (q, limit) => api('/search', { query: { q, limit } })
+export const summary = () => api('/summary')
+export const contacts = { list: () => api('/emergency-contacts'), create: (json) => api('/emergency-contacts', { method: 'POST', json }), remove: (id) => api(`/emergency-contacts/${id}`, { method: 'DELETE' }) }
+export const emergencyCard = () => api('/emergency-card')
+export const reminders = { all: () => api('/reminders'), today: () => api('/reminders/today') }
+export const vaccines = {
+  schedule: () => api('/vaccines/schedule', { auth: false }), status: () => api('/vaccines'),
+  give: (json) => api('/vaccinations', { method: 'POST', json }), given: () => api('/vaccinations'), remove: (id) => api(`/vaccinations/${id}`, { method: 'DELETE' }),
+}
+export const consent = {
+  get: () => api('/consent'), accept: (version) => api('/consent', { method: 'POST', json: { accept: true, version } }), withdraw: () => api('/consent', { method: 'DELETE' }),
+}
+export const deleteMe = (password) => api('/me/delete', { method: 'POST', json: { password } })

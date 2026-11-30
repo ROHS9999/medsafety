@@ -1,0 +1,30 @@
+# Brick 37: Render Blueprint for the MedSafety API (free web service). The database is Neon, not Render (see DEPLOY.md).
+# Fields checked against Render's Blueprint documentation: verify in the Render dashboard when you apply it.
+services:
+  - type: web
+    name: medsafety-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: production
+      - key: PHOTO_STORAGE
+        value: db
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false

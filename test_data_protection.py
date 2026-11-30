@@ -236,12 +236,19 @@ def fill_account(env, email):
     c.post("/allergies", headers=h, json={"substance": "Penicillin"})
     c.post("/labs", headers=h, json={"test_name": "Hemoglobin", "value": 12, "taken_on": str(date.today())})
     c.post("/doctors", headers=h, json={"name": "Dr. Rao"})
+    c.post("/emergency-contacts", headers=h, json={"name": "Ravi Sharma", "phone": "9876543210"})
+    c.post("/vaccinations", headers=h, json={"vaccine_code": "bcg", "given_on": str(date.today())})
     pid = upload(c, h).json()["id"]                                       # also makes medicines and a reading record
     user_id = c.get("/me", headers=h).json()["id"]
     with env.Session() as db:
         db.add(models.PatientAnswer(user_id=user_id, question_key="pregnancy", answer_text="false",
                                     source="told by the patient", answered_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+        db.add(models.StoredFile(user_id=user_id, key=f"db:test-{user_id}.jpg", data=b"x", size=1))
         db.add(models.Consent(user_id=user_id, version=privacy.CONSENT_VERSION, accepted_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+        # Part 5: one row in each reminder table, so account deletion is proven to cover them
+        db.add(models.DoseLog(user_id=user_id, medicine_id=1000 + user_id, scheduled_date=date.today(), slot="08:00", taken_at=datetime.now(timezone.utc).replace(tzinfo=None)))
+        db.add(models.MedicineTime(user_id=user_id, medicine_id=1000 + user_id, times="08:00,20:00"))
+        db.add(models.DoseTracking(user_id=user_id, medicine_id=1000 + user_id, tracked_from=date.today()))
         db.commit()
     return h, user_id, pid
 

@@ -1,0 +1,36 @@
+.ui-consent-text { max-width: 76ch; font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
+.ui-consent-text p { margin: 0 0 16px; white-space: pre-wrap; }
+.ui-readable-panel, .consent-page-card { font-size: 16px; line-height: 1.65; }
+.ui-readable-panel .small, .ui-readable-panel .soft-note { font-size: 15px; line-height: 1.65; }
+.consent-box .ui-consent-text { font-size: 15px; line-height: 1.7; }
+.ui-readable-panel time { font-weight: 600; }
+.ui-extraction-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 14px 0; font-size: 16px; line-height: 1.6; }
+.ui-extraction-fields dt { font-size: 14px; font-weight: 600; color: var(--muted, #716c64); }
+.ui-extraction-fields dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ui-source-text { margin: 12px 0; font-size: 15px; line-height: 1.65; }
+.ui-source-text summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.ui-source-text p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.med-edit .med-hint, .medicine-row .med-meta, .medicine-row .small { font-size: 14px; line-height: 1.65; }
+.medical-card .field-grid label { font-size: 15px; line-height: 1.6; }
+.medical-card input, .medical-card select { font-size: 16px; min-height: 44px; }
+.ui-medical-note { font-size: 14px; line-height: 1.65; margin: 10px 0 0; }
+.lab-tile .ui-medical-note { font-size: 14px; }
+.emergency-paper { font-size: 16px; line-height: 1.65; }
+.emergency-paper .emergency-grid small { font-size: 14px; }
+.emergency-paper .emergency-grid strong { font-size: 16px; }
+.emergency-paper h3 { font-size: 20px; }
+.emergency-paper .ui-emergency-contact { border-top: 1px solid var(--border, #d7cbb4); padding: 12px 0; }
+.emergency-paper .ui-emergency-contact p { margin: 4px 0; }
+.manual-card .manual-facts { font-size: 16px; line-height: 1.65; }
+@media(max-width:600px) { .ui-extraction-fields { grid-template-columns: 1fr; } }
+.card.ui-readable-panel .small,
+.card.ui-readable-panel .soft-note,
+.card.ui-readable-panel p { font-size: 15px; line-height: 1.7; }
+.card.ui-readable-panel .ui-consent-text p,
+.consent-page-card .ui-consent-text p { font-size: 16px; line-height: 1.75; }
+.consent-box .ui-consent-text p { font-size: 15px; line-height: 1.7; }
+.card.emergency-paper section p,
+.card.emergency-paper .ui-emergency-contact { font-size: 16px; line-height: 1.65; }
+.card.medical-card .field-grid label { font-size: 15px; line-height: 1.6; }
+.card.medical-card .form-stack input,
+.card.medical-card .form-stack select { font-size: 16px; min-height: 44px; }

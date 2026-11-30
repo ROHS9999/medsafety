@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { profileCompletion, readingUsage } from '../frontend/src/dashboardPresentation.mjs';
+
+assert.equal(profileCompletion(null).percent, 0);
+assert.equal(profileCompletion({ full_name: '   ' }).filled, 0);
+let result = profileCompletion({ full_name: '  Test   Patient  ', age: null, sex: null });
+assert.equal(result.name, 'Test Patient');
+assert.equal(result.percent, 33);
+assert.deepEqual(result.missing, ['Age', 'Sex']);
+assert.equal(result.complete, false);
+result = profileCompletion({ full_name: 'Patient', age: 0, sex: 'other' });
+assert.equal(result.complete, true);
+assert.equal(result.percent, 100);
+for (const age of [-1, 131, '35', NaN]) assert.equal(profileCompletion({ full_name: 'Patient', age, sex: 'female' }).complete, false);
+assert.equal(profileCompletion({ full_name: 'Patient', age: 30, sex: 'female', is_pregnant: null, kidney_egfr: null }).complete, true);
+assert.equal(readingUsage(null), null);
+assert.equal(readingUsage({ used_today: 1, remaining: 15, limit_per_day: 10 }), null);
+assert.equal(readingUsage({ used_today: 0, remaining: -1, limit_per_day: 10 }), null);
+const exhausted = readingUsage({ used_today: 10, remaining: 0, limit_per_day: 10, resets_at: '2026-11-23T00:00:00' });
+assert.equal(exhausted.remaining, 0);
+assert.equal(exhausted.reset.toISOString(), '2026-11-23T00:00:00.000Z');
+assert.equal(readingUsage({ used_today: 2, remaining: 0, limit_per_day: 10 }).sharedLimit, true);
+assert.equal(readingUsage({ used_today: 20, remaining: 0, limit_per_day: 5 }).remaining, 0);
+console.log('PASS profile completion and quota validation, including empty, partial, complete, newborn age, invalid values, exhausted/shared limits and UTC resets.');

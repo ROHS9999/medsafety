@@ -11,7 +11,7 @@ The warnings come from our own checks. The AI is only allowed to REWORD them:
 import os 
 import hashlib
 import json
-import osv
+import os
 import re
 from dataclasses import dataclass
 from datetime import date

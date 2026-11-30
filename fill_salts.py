@@ -7,6 +7,7 @@ import sys
 from sqlalchemy import or_
 
 import models
+import product_lookup
 from brands import default_brands, matcher_for
 from database import SessionLocal
 from safety import known_names, resolve, split_salts
@@ -17,9 +18,15 @@ def fill(db) -> dict:
     filled, left = 0, set()
     empty = db.query(models.Medicine).filter(or_(models.Medicine.salt_name.is_(None), models.Medicine.salt_name == ""))
     for medicine in empty:
-        salt = matcher.exact_salt(medicine.name)
+        evidence = product_lookup.lookup(db, medicine.name, external=False)
+        salt, source = product_lookup.ingredient_identity(evidence)
+        # Even explicit maintenance must not apply new product facts over conflicting saved strengths.
+        if product_lookup.saved_conflicts(medicine, evidence):
+            left.add(medicine.name)
+            continue
         if salt:
             medicine.salt_name = salt
+            medicine.salt_source = source
             filled += 1
         else:
             left.add(medicine.name)

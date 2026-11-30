@@ -1,0 +1,7 @@
+# Append these settings to your own existing .env. Never replace it or share a live key.
+GROQ_API_KEY=your_groq_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_TIMEOUT_SECONDS=12
+# Existing httpx dependency is reused; no groq SDK installation is required.
+# Keep existing GEMINI_API_KEY / GEMINI_MODEL / SECRET_KEY / DATABASE_URL settings.
+# Restart the backend after editing .env.

@@ -1,0 +1,66 @@
+.schedule-content { font-size: 16px; line-height: 1.6; }
+.schedule-content h4 { font-size: 18px; margin: 22px 0 12px; }
+.schedule-record { padding: 18px 0; border-top: 1px solid var(--border, #d7cbb4); overflow-wrap: anywhere; }
+.schedule-record > strong { font-size: 17px; }
+.schedule-record p { margin: 8px 0; }
+.schedule-record dl { margin: 12px 0; }
+.schedule-record dl > div { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0; }
+.schedule-record dt { font-weight: 600; min-width: 130px; }
+.schedule-record dd { margin: 0; }
+.schedule-date, .schedule-limit { font-size: 14px; line-height: 1.6; color: var(--muted, #716c64); }
+.schedule-limit { margin-top: 18px; }
+.schedule-timing { font-weight: 600; color: var(--primary, #1d5c58); }
+.schedule-page > .card { padding: 24px; margin-bottom: 20px; }
+.schedule-record ul { padding-left: 22px; }
+
+/* ---------------------------------------------------------------- Part 5: doses, vaccines, notifications */
+.schedule-error { color: var(--red, #b9382c); font-weight: 600; }
+.plain-list { margin: 8px 0 0; padding-left: 20px; }
+.schedule-unavailable { margin: 10px 0; padding: 12px 14px; border-radius: 10px; background: #f0efeb; color: #3b3934; }
+
+.dose-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.dose-count { display: inline-flex; gap: 6px; align-items: baseline; padding: 6px 12px; border-radius: 999px; font-size: 14px; background: #f0efeb; color: #3b3934; }
+.dose-count strong { font-size: 16px; }
+.dose-count.taken { background: #eaf2ed; color: #2f5d46; }
+.dose-count.pending { background: #fff2dc; color: #7a4f0e; }
+.dose-count.missed { background: #fbeae6; color: #9e3a30; }
+
+.dose-list { list-style: none; margin: 0; padding: 0; }
+.dose-row { display: grid; grid-template-columns: 86px 1fr auto auto; gap: 8px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border, #d7cbb4); }
+.dose-row:first-child { border-top: 0; }
+.dose-time strong { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.dose-time small, .dose-main small { display: block; color: var(--muted, #716c64); font-size: 12px; line-height: 1.4; }
+.dose-main { min-width: 0; overflow-wrap: anywhere; }
+.dose-main strong { display: block; font-size: 16px; }
+.dose-main span { display: block; font-size: 14px; }
+.dose-status { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: #f0efeb; color: #3b3934; }
+.dose-status.taken { background: #eaf2ed; color: #2f5d46; }
+.dose-status.pending { background: #fff2dc; color: #7a4f0e; }
+.dose-status.missed { background: #fbeae6; color: #9e3a30; }
+.dose-action { min-height: 38px; white-space: nowrap; }
+.dose-row.taken .dose-main strong { color: var(--muted, #716c64); }
+
+.times-form { margin-top: 10px; }
+.times-inputs { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.times-inputs label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.times-inputs input { min-height: 40px; padding: 0 10px; border: 1px solid var(--border, #d7cbb4); border-radius: 8px; background: var(--surface, #fff); color: inherit; }
+.times-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+
+.vaccine-group h4 { margin: 18px 0 4px; }
+.vaccine-line { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.notify-limit { border-top: 1px solid var(--border, #d7cbb4); padding-top: 12px; }
+.schedule-page h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.recent-days > summary { cursor: pointer; list-style: none; }
+.recent-days > summary h3 { display: inline-flex; margin: 0; }
+.recent-day h4 { font-size: 15px; margin: 18px 0 4px; }
+
+.theme-dark .dose-count, .theme-dark .dose-status, .theme-dark .schedule-unavailable { background: #1f4643; color: #d3e5e0; }
+.theme-dark .dose-count.taken, .theme-dark .dose-status.taken { background: #234f3d; color: #b9e0c6; }
+.theme-dark .dose-count.pending, .theme-dark .dose-status.pending { background: #4a3d1f; color: #f0d79a; }
+.theme-dark .dose-count.missed, .theme-dark .dose-status.missed { background: #542a28; color: #f5b3ab; }
+
+@media (max-width: 640px) {
+  .dose-row { grid-template-columns: 70px 1fr; }
+  .dose-row .dose-status { grid-column: 2; justify-self: start; }
+  .dose-row .dose-action { grid-column: 1 / -1; width: 100%; }
+}

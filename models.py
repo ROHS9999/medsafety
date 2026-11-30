@@ -1,5 +1,8 @@
 # from sqlalchemy import Boolean, Column, Date, Float, ForeignKey, Integer, String, UniqueConstraint
-from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+# from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
+from sqlalchemy import text as sql_text
 from database import Base
 
 
@@ -101,6 +104,7 @@ class Medicine(Base):
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     prescription_id = Column(Integer, ForeignKey("prescriptions.id"), index=True, nullable=False)
     name = Column(String, nullable=False)
+    autofill_json = Column(String, nullable=True)
     salt_name = Column(String, nullable=True)
     strength = Column(String, nullable=True)
     dose = Column(String, nullable=True)
@@ -110,6 +114,10 @@ class Medicine(Base):
     end_date = Column(Date, nullable=True)
     half_life_hours = Column(Float, nullable=True)
     confirmed = Column(Boolean, nullable=False, default=True)
+    manual_entry = Column(Boolean, nullable=False, default=False, server_default=sql_text("FALSE"))
+    instructions = Column(String, nullable=True)
+    salt_source = Column(String, nullable=True)   # where salt_name came from, see ingredient_state.py (empty = unknown or none)
+    stopped_on = Column(Date, nullable=True)      # first day the patient no longer takes it (set by 'Stop medicine')
     # New lines
     duration_text = Column(String, nullable=True)
     written_text = Column(String, nullable=True)
@@ -158,3 +166,73 @@ class Consent(Base):
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     version = Column(String, nullable=False)
     accepted_at = Column(DateTime, nullable=False)       # UTC
+
+
+class EmergencyContact(Base):
+    """Someone to call in an emergency (Brick 34)."""
+    __tablename__ = "emergency_contacts"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    name = Column(String, nullable=False)
+    relation = Column(String, nullable=True)
+    phone = Column(String, nullable=False)
+
+
+class Vaccination(Base):
+    """A vaccine dose the person says they had (Brick 34). The schedule itself is knowledge/vaccine_schedule.csv."""
+    __tablename__ = "vaccinations"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    vaccine_code = Column(String, nullable=False)
+    given_on = Column(Date, nullable=False)
+    note = Column(String, nullable=True)
+    custom_name = Column(String, nullable=True)
+    custom_dose = Column(String, nullable=True)
+    
+class StoredFile(Base):
+    """A prescription photo kept in the database (Brick 37), for hosts where the disk is wiped."""
+    __tablename__ = "stored_files"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    key = Column(String, unique=True, index=True, nullable=False)       # 'db:<name>.<ext>', the same text as prescription.file_path
+    data = Column(LargeBinary, nullable=False)
+    size = Column(Integer, nullable=False)
+    
+    
+
+class DoseLog(Base):
+    """Stores medicines marked as taken by the patient."""
+    __tablename__ = "dose_logs"
+    __table_args__ = (
+        UniqueConstraint("user_id", "medicine_id", "scheduled_date", "slot"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    medicine_id = Column(Integer, index=True, nullable=False)
+    scheduled_date = Column(Date, index=True, nullable=False)
+    slot = Column(String, nullable=False)
+    taken_at = Column(DateTime, nullable=False)
+
+
+class MedicineTime(Base):
+    """Stores medicine reminder times chosen by the patient."""
+    __tablename__ = "medicine_times"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    medicine_id = Column(Integer, unique=True, index=True, nullable=False)
+    times = Column(String, nullable=False)
+
+
+class DoseTracking(Base):
+    """Stores the date from which dose tracking started."""
+    __tablename__ = "dose_tracking"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    medicine_id = Column(Integer, unique=True, index=True, nullable=False)
+    tracked_from = Column(Date, nullable=False)

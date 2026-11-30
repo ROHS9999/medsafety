@@ -31,7 +31,7 @@ def the_prescription():
         medicine_lines_on_page=3, prescription_date=TODAY.strftime("%d/%m/%Y"), doctor_name="Dr. A. Rao",
         medicines=[
             med("1. Tab Ecosprin 75 mg 1-0-0 x 30 days", "Tab Ecosprin", "75 mg", "1-0-0", "x 30 days"),
-            med("2. Tab Warf 5 mg 0-0-1 x 30 days", "Tab Warf", "5 mg", "0-0-1", "x 30 days"),
+            med("2. Tab Zblood 5 mg 0-0-1 x 30 days", "Tab Zblood", "5 mg", "0-0-1", "x 30 days"),
             med("3. Tab Augmentin 625 1-0-1 x 5 days", "Tab Augmentin", "625", "1-0-1", "x 5 days"),
         ])
 
@@ -100,15 +100,15 @@ def test_the_whole_journey_from_signup_to_a_warning_and_back_out(env):
 
     # 4. the "check what was read" screen: salts are filled from the brand table where it is sure
     medicines = {m["name"]: m for m in c.get(f"/prescriptions/{pid}/medicines", headers=meera).json()}
-    assert set(medicines) == {"Tab Ecosprin", "Tab Warf", "Tab Augmentin"}
+    assert set(medicines) == {"Tab Ecosprin", "Tab Zblood", "Tab Augmentin"}
     assert all(m["confirmed"] is False for m in medicines.values())
     assert medicines["Tab Ecosprin"]["salt_name"] == "Aspirin"
     assert medicines["Tab Augmentin"]["salt_name"] == "Amoxicillin + Clavulanic acid"
-    assert medicines["Tab Warf"]["salt_name"] is None                                # not in the table
+    assert medicines["Tab Zblood"]["salt_name"] is None                                # not in the table
     assert c.get("/safety/check", headers=meera).json()["checked"] == []             # nothing is checked until confirmed
 
     # 5. the person fixes the missing salt and confirms the list
-    assert c.put(f"/medicines/{medicines['Tab Warf']['id']}/salt", headers=meera,
+    assert c.put(f"/medicines/{medicines['Tab Zblood']['id']}/salt", headers=meera,
                  json={"salt_name": "Warfarin"}).status_code == 200
     confirmed = c.post(f"/prescriptions/{pid}/confirm", headers=meera, json={"nothing_is_missing": True})
     assert confirmed.status_code == 200, confirmed.text
@@ -120,7 +120,7 @@ def test_the_whole_journey_from_signup_to_a_warning_and_back_out(env):
     assert [w["medicine"] for w in report["allergy_warnings"]] == ["Tab Augmentin"]
     assert report["allergy_warnings"][0]["match"] == "same family"
     assert {frozenset((i["medicine_a"], i["medicine_b"])) for i in report["interactions"]} == {
-        frozenset(("Tab Ecosprin", "Tab Warf")), frozenset(("Tab Warf", "Tab Augmentin"))}
+        frozenset(("Tab Ecosprin", "Tab Zblood")), frozenset(("Tab Zblood", "Tab Augmentin"))}
     assert [i["severity"] for i in report["interactions"]] == ["Major", "Moderate"]  # the worst comes first
     assert report["not_checked"] == [] and report["questions"] == []
     assert any("doctor or pharmacist" in note for note in report["notes"])           # the reminder is always there
